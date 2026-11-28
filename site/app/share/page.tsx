@@ -121,14 +121,7 @@ export default function SharePage() {
 
           {/* Reward ladder */}
           <div className="w-full bg-white/8 border border-white/15 rounded-2xl px-5 py-4 mb-7 backdrop-blur-sm text-left space-y-3">
-            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Every friend you bring in earns you</p>
-            <div className="flex items-center gap-3">
-              <span className="text-base">🎁</span>
-              <div>
-                <p className="text-white text-xs font-bold">1 friend signs up</p>
-                <p className="text-white/50 text-xs">Tampa Neighborhoods Guide + First-Timer&apos;s Checklist</p>
-              </div>
-            </div>
+            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Bring friends in and you could win</p>
             <div className="flex items-center gap-3">
               <span className="text-base">💳</span>
               <div>
