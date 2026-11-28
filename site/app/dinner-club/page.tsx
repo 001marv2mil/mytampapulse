@@ -17,7 +17,7 @@ export default function DinnerClubPage() {
   const pretty = prettyDinnerDate(NEXT_DINNER_DATE);
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pt-24 pb-20">
+    <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
       <div className="max-w-2xl mx-auto px-6">
         <header className="mb-10 text-center">
           <span className="text-pulse-orange text-xs font-semibold tracking-[0.3em] uppercase mb-3 block">
