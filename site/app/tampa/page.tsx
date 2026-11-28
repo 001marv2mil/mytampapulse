@@ -70,11 +70,11 @@ const categories = [
 
 export default function TampaHubPage() {
   return (
-    <div className="min-h-screen bg-[#FFFBF7]">
+    <div className="min-h-screen bg-[#FFFFFF]">
       {/* Hero */}
       <section
-        className="pt-32 pb-20 px-6"
-        style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}
+        className="pt-14 pb-20 px-6"
+        style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}
       >
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-6 shadow-sm">
@@ -160,22 +160,22 @@ export default function TampaHubPage() {
           <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">
             Get Tampa in Your Inbox
           </h2>
-          <p className="text-white/80 text-base mb-8">
+          <p className="text-white text-base mb-8">
             The best of Tampa Bay every Thursday — events, food, nightlife, hidden gems. Free.
           </p>
-          <Link
-            href="/#subscribe"
+          <a
+            href="/#join"
             className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg"
           >
             Subscribe Free →
-          </Link>
+          </a>
         </div>
       </section>
 
-      <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center">
-        <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
+      <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center">
+        <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
           ← Back to Home
-        </Link>
+        </a>
       </div>
     </div>
   );
