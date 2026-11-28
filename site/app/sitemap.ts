@@ -31,6 +31,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: BASE_URL, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
     { url: `${BASE_URL}/events`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE_URL}/tampa`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: 'https://www.mytampapulse.com/shaqs-big-chicken-citrus-park', lastModified: new Date('2026-11-22'), changeFrequency: 'monthly', priority: 0.7 },
+    { url: 'https://www.mytampapulse.com/matilde-mexican-steakhouse-tampa-riverwalk', lastModified: new Date('2026-11-23'), changeFrequency: 'monthly', priority: 0.7 },
   ]
 
   const neighborhoodPages: MetadataRoute.Sitemap = NEIGHBORHOODS.map(n => ({
