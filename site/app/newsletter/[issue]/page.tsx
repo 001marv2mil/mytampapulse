@@ -108,7 +108,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
   // Subscribers arriving via email magic link skip this gate entirely (sp_token cookie).
   if (!isSubscriber) {
     return (
-      <div className="min-h-screen bg-[#FFFBF7] pt-24 pb-20">
+      <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
         <article className="max-w-2xl mx-auto px-6">
           <header className="mb-12 text-center">
             <span className="text-pulse-orange text-xs font-semibold tracking-[0.3em] uppercase mb-3 block">
@@ -163,7 +163,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
             </div>
 
             {/* Fade overlay */}
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#FFFBF7]/60 to-[#FFFBF7]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#FFFFFF]/60 to-[#FFFFFF]" />
 
             {/* Subscribe wall */}
             <div className="relative mt-6 text-center bg-white rounded-3xl p-10 border border-orange-100 shadow-lg">
@@ -177,9 +177,9 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
                 Subscribe free and get every Tampa Pulse issue delivered to your inbox every Thursday.
               </p>
               <p className="text-gray-400 text-xs mb-8">Takes 10 seconds. No spam, ever.</p>
-              <Link href="/" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
+              <a href="/" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
                 Subscribe Free →
-              </Link>
+              </a>
               <div className="mt-6 pt-6 border-t border-gray-100">
                 <Link href={`/newsletter/${getLatestIssueNumber()}`} className="text-pulse-orange text-sm hover:underline">
                   Read the latest issue →
@@ -194,7 +194,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
 
   // Latest issue: full content with scroll-triggered fade + subscribe gate
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pt-24 pb-20">
+    <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
       <article className="max-w-2xl mx-auto px-6">
         {/* Issue header */}
         <header className="mb-12 text-center">
