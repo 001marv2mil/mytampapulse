@@ -8,16 +8,7 @@ export const metadata = {
 export default function ThankYouPage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-6 py-20"
-      style={{ background: "linear-gradient(170deg, #FFF5F0 0%, #FFFBF7 45%, #FFF8F0 100%)" }}>
-
-      {/* Logo */}
-      <div className="mb-10">
-        <Link href="/">
-          <span className="font-heading text-3xl font-black text-gray-900">
-            tampa<span style={{ color: "#FF5A36" }}>pulse</span>
-          </span>
-        </Link>
-      </div>
+      style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
 
       {/* Card */}
       <div className="bg-white rounded-3xl border border-orange-100 shadow-2xl shadow-orange-100/40 max-w-lg w-full p-10 text-center">
@@ -26,7 +17,7 @@ export default function ThankYouPage() {
 
         <h1 className="text-3xl font-black text-gray-900 mb-3 leading-tight">
           You&apos;re in.<br />
-          <span style={{ color: "#FF5A36" }}>Here&apos;s your guide.</span>
+          <span style={{ color: "#FB6904" }}>Here&apos;s your guide.</span>
         </h1>
 
         <p className="text-gray-500 text-base leading-relaxed mb-8">
@@ -38,7 +29,7 @@ export default function ThankYouPage() {
           href="/events-guide.pdf"
           download
           className="block w-full text-center text-white font-black text-lg py-4 px-8 rounded-2xl mb-4 transition-all hover:scale-[1.02]"
-          style={{ background: "#FF5A36" }}
+          style={{ background: "#FB6904" }}
         >
           Download the Guide →
         </a>
