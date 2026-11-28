@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { getLatestIssueNumber } from "@/lib/newsletter-parser";
+import { rateLimit } from "@/lib/security";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,18 +16,28 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 // Looks up the subscriber by email, sends them a one-click access link.
 // Works from any device, any country — no password ever needed.
 export async function POST(req: NextRequest) {
+  // Stops one visitor from flooding a subscriber's inbox with links.
+  const limited = await rateLimit(req, "email");
+  if (limited) return limited;
+
   try {
     const { email } = await req.json();
     if (!email || typeof email !== "string") {
       return NextResponse.json({ error: "Email required" }, { status: 400 });
     }
 
-    const { data: subscriber } = await supabase
+    // Signup stores addresses as typed, so match regardless of capitals.
+    // ilike ignores case but treats % _ * as wildcards: escape them, then
+    // confirm the exact address.
+    const wanted = email.trim().toLowerCase();
+    const { data: matches, error: lookupError } = await supabase
       .from("subscribers")
       .select("id, email, unsubscribe_token")
-      .eq("email", email.toLowerCase().trim())
+      .ilike("email", wanted.replace(/[\\%_]/g, "\\$&").replace(/\*/g, "_"))
       .eq("status", "active")
-      .maybeSingle();
+      .limit(20);
+    if (lookupError) console.error("Magic link lookup failed:", lookupError);
+    const subscriber = matches?.find((m) => m.email.trim().toLowerCase() === wanted);
 
     // Always return success — never reveal whether an email exists
     if (!subscriber) {
@@ -37,7 +48,8 @@ export async function POST(req: NextRequest) {
     const latestIssue = getLatestIssueNumber();
     const magicLink = `${siteUrl}/api/auth/sub?token=${subscriber.unsubscribe_token}&to=/newsletter/${latestIssue}`;
 
-    await resend.emails.send({
+    // Resend reports failures in the result rather than throwing.
+    const { error: sendError } = await resend.emails.send({
       from: "Tampa Pulse <newsletter@mytampapulse.com>",
       to: subscriber.email,
       subject: "Your Tampa Pulse access link",
@@ -72,6 +84,7 @@ export async function POST(req: NextRequest) {
         </div>
       `,
     });
+    if (sendError) console.error("Magic link email failed:", sendError);
 
     return NextResponse.json({ success: true });
   } catch (err) {
