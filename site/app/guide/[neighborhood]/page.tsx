@@ -50,10 +50,10 @@ export default async function NeighborhoodGuidePage({ params }: { params: Promis
       </section>
 
       <div className="flex gap-4">
-        <Link href={`/tampa/${neighborhood}`} className="text-blue-600 hover:underline">
+        <Link href={`/tampa/${neighborhood}`} className="text-pulse-orange hover:underline">
           Browse {name} listings →
         </Link>
-        <Link href={`/tampa/${neighborhood}/faq`} className="text-blue-600 hover:underline">
+        <Link href={`/tampa/${neighborhood}/faq`} className="text-pulse-orange hover:underline">
           {name} FAQ →
         </Link>
       </div>
