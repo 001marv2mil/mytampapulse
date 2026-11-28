@@ -15,11 +15,19 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const token = url.searchParams.get("token");
 
-  // Only allow relative redirect targets to prevent open-redirect abuse
+  // Only ever redirect within this site. A leading "/" is not enough:
+  // "//other.site" and "/\other.site" also start with one and leave the site.
   const to = url.searchParams.get("to") || "/newsletter";
-  const redirectPath = to.startsWith("/") ? to : "/newsletter";
-
-  const redirectUrl = new URL(redirectPath, req.url);
+  let redirectUrl = new URL("/newsletter", req.url);
+  try {
+    const target = new URL(to, req.url);
+    if (to.startsWith("/") && target.origin === redirectUrl.origin && !target.pathname.startsWith("//")) {
+      redirectUrl = target;
+    }
+  } catch {
+    // Unreadable address: keep the newsletter page.
+  }
+  const redirectPath = redirectUrl.pathname + redirectUrl.search;
 
   if (!token) {
     return NextResponse.redirect(redirectUrl);
@@ -46,16 +54,20 @@ export async function GET(req: NextRequest) {
 
     // First-party engagement log. Never let a logging failure break the
     // redirect — the subscriber's click-through always wins.
-    try {
-      const issueMatch = redirectPath.match(/^\/newsletter\/(\d+)/);
-      const { error: clickErr } = await supabase.from("newsletter_clicks").insert({
-        subscriber_id: data.id,
-        issue_number: issueMatch ? parseInt(issueMatch[1], 10) : null,
-        path: redirectPath,
-      });
-      if (clickErr) console.error("newsletter_clicks insert failed:", clickErr);
-    } catch (err) {
-      console.error("newsletter_clicks insert failed:", err);
+    // Welcome-email clicks are left out: they would count as clicks on an
+    // issue that person was never sent.
+    if (url.searchParams.get("src") !== "welcome") {
+      try {
+        const issueMatch = redirectPath.match(/^\/newsletter\/(\d+)/);
+        const { error: clickErr } = await supabase.from("newsletter_clicks").insert({
+          subscriber_id: data.id,
+          issue_number: issueMatch ? parseInt(issueMatch[1], 10) : null,
+          path: redirectPath,
+        });
+        if (clickErr) console.error("newsletter_clicks insert failed:", clickErr);
+      } catch (err) {
+        console.error("newsletter_clicks insert failed:", err);
+      }
     }
   }
 
