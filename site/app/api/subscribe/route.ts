@@ -57,6 +57,30 @@ const MILESTONES: Record<number, { prize: string; description: string }> = {
   25: { prize: "dinner for 2 at Bern's Steak House", description: "dinner for two at Bern's Steak House — on us" },
 };
 
+// The three free guides every signup gets. Linked rather than attached:
+// together the PDFs are about 10 MB.
+const GIFTS = [
+  { file: "events-guide.pdf",  title: "Tampa Events Guide",            blurb: "The events worth planning around, season by season." },
+  { file: "neighborhoods.pdf", title: "Tampa Neighborhoods Guide",     blurb: "Ybor, SoHo, Hyde Park and more: where to actually go." },
+  { file: "first-timer.pdf",   title: "Tampa First-Timer's Checklist", blurb: "Neighborhoods, food, outdoors, nightlife and culture to check off." },
+];
+
+function giftsBlock(siteUrl: string) {
+  const cards = GIFTS.map((gift) => `
+    <div style="background: #ffffff; border-radius: 12px; padding: 18px; margin: 0 0 12px;">
+      <p style="font-size: 17px; font-weight: 800; color: #0B0A09; margin: 0 0 4px;">${gift.title}</p>
+      <p style="font-size: 13px; line-height: 1.6; color: #555; margin: 0 0 12px;">${gift.blurb}</p>
+      <a href="${siteUrl}/${gift.file}" style="display: inline-block; background: #FB6904; color: #ffffff; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none;">Download &rarr;</a>
+    </div>`).join("");
+
+  return `
+    <div style="background: #FFF3EA; border-radius: 16px; padding: 20px; margin: 0 0 28px; text-align: center;">
+      <p style="font-size: 13px; font-weight: 700; color: #B34700; text-transform: uppercase; letter-spacing: 0.05em; margin: 4px 0 16px;">Your 3 free gifts</p>${cards}
+      <p style="font-size: 11px; color: #6E6660; margin: 4px 0 0;">PDF &middot; Free &middot; No strings</p>
+    </div>
+  `;
+}
+
 export async function POST(req: NextRequest) {
   // Rate limit: 5 subscription attempts per 15 min per IP
   const limited = await rateLimit(req, "auth");
@@ -108,16 +132,17 @@ export async function POST(req: NextRequest) {
             .eq("id", existing.id);
 
           // Send a "welcome back" version of the event or generic email
-          await resend.emails.send({
+          // Resend reports failures in the result rather than throwing.
+          const { error: welcomeBackError } = await resend.emails.send({
             from: "Tampa Pulse <newsletter@mytampapulse.com>",
             to: email,
             subject: isEventSignup
               ? `Welcome back — you're on the list for ${eventDisplayName} 🎭`
-              : "Welcome back to Tampa Pulse 👋",
+              : "Welcome back to Tampa Pulse. Your 3 free guides are inside 🎁",
             html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
                 <div style="text-align: center; margin-bottom: 32px;">
-                  <span style="font-size: 28px; font-weight: 900; color: #1a1a1a;">tampa<span style="color: #FF5A36;">pulse</span></span>
+                  <span style="font-size: 28px; font-weight: 900; color: #0B0A09;">tampa<span style="color: #FB6904;">pulse</span></span>
                 </div>
                 <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">You're back. 👋</h1>
                 <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 20px;">
@@ -126,10 +151,11 @@ export async function POST(req: NextRequest) {
                     : `Good to have you back. You're back on Tampa Pulse — every Thursday, Tampa's best events, food, and moves, straight to your inbox.`
                   }
                 </p>
+                ${giftsBlock(siteUrl)}
                 <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 24px 0;">
-                  <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">🎁 Your referral link</p>
+                  <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">🎁 Your referral link</p>
                   <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share this and earn rewards — restaurant vouchers, gift cards, iPad giveaway.</p>
-                  <p style="font-size: 13px; font-weight: 600; color: #FF5A36; margin: 0;"><a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+                  <p style="font-size: 13px; font-weight: 600; color: #FB6904; margin: 0;"><a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
                 </div>
                 <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
                 <p style="font-size: 11px; color: #999; text-align: center;">
@@ -139,6 +165,7 @@ export async function POST(req: NextRequest) {
               </div>
             `,
           });
+          if (welcomeBackError) console.error("Welcome back email failed:", welcomeBackError);
 
         } else if (isEventSignup) {
           // Active subscriber — already on the list, saw an event ad and signed up again.
@@ -148,9 +175,9 @@ export async function POST(req: NextRequest) {
             to: email,
             subject: `You're already in — we'll hit you when ${eventDisplayName} drops 🎭`,
             html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
                 <div style="text-align: center; margin-bottom: 32px;">
-                  <span style="font-size: 28px; font-weight: 900; color: #1a1a1a;">tampa<span style="color: #FF5A36;">pulse</span></span>
+                  <span style="font-size: 28px; font-weight: 900; color: #0B0A09;">tampa<span style="color: #FB6904;">pulse</span></span>
                 </div>
                 <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">You're already on the list. ✅</h1>
                 <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 20px;">
@@ -161,10 +188,11 @@ export async function POST(req: NextRequest) {
                 <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 28px;">
                   In the meantime, keep an eye on your Thursday newsletter — that's where the real stuff lives.
                 </p>
+                ${giftsBlock(siteUrl)}
                 <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 24px 0;">
-                  <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">🎁 Know someone who'd be into it?</p>
+                  <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">🎁 Know someone who'd be into it?</p>
                   <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share your link — every signup you send earns you rewards.</p>
-                  <p style="font-size: 13px; font-weight: 600; color: #FF5A36; margin: 0;"><a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+                  <p style="font-size: 13px; font-weight: 600; color: #FB6904; margin: 0;"><a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
                 </div>
                 <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
                 <p style="font-size: 11px; color: #999; text-align: center;">
@@ -234,15 +262,15 @@ export async function POST(req: NextRequest) {
             to: referrer.email,
             subject: `🏆 You hit ${newCount} referrals you've been entered for ${milestone.prize}`,
             html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
                 <div style="text-align: center; margin-bottom: 32px;">
-                  <span style="font-size: 28px; font-weight: 900;">tampa<span style="color: #FF5A36;">pulse</span></span>
+                  <span style="font-size: 28px; font-weight: 900;">tampa<span style="color: #FB6904;">pulse</span></span>
                 </div>
 
-                <div style="background: #FFF5F0; border-radius: 16px; padding: 32px; text-align: center; margin-bottom: 32px;">
+                <div style="background: #FFF3EA; border-radius: 16px; padding: 32px; text-align: center; margin-bottom: 32px;">
                   <p style="font-size: 40px; margin: 0 0 8px;">🏆</p>
                   <h1 style="font-size: 22px; font-weight: 900; margin: 0 0 8px;">You hit ${newCount} referrals.</h1>
-                  <p style="font-size: 16px; color: #FF5A36; font-weight: 700; margin: 0;">You've been entered for ${milestone.prize}.</p>
+                  <p style="font-size: 16px; color: #FB6904; font-weight: 700; margin: 0;">You've been entered for ${milestone.prize}.</p>
                 </div>
 
                 <p style="font-size: 15px; line-height: 1.7; color: #444;">
@@ -258,14 +286,14 @@ export async function POST(req: NextRequest) {
                 </p>
 
                 <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 28px 0;">
-                  <p style="font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">Your referral link</p>
-                  <p style="font-size: 13px; color: #FF5A36; margin: 0;"><a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+                  <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">Your referral link</p>
+                  <p style="font-size: 13px; color: #FB6904; margin: 0;"><a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
                 </div>
 
-                <div style="background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 0 0 28px; text-align: center;">
+                <div style="background: #0B0A09; border-radius: 12px; padding: 20px; margin: 0 0 28px; text-align: center;">
                   <p style="font-size: 13px; font-weight: 700; color: #fff; margin: 0 0 6px;">Follow us on Instagram for daily updates</p>
                   <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait until Thursday.</p>
-                  <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FF5A36; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
+                  <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FB6904; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
                 </div>
 
                 <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
@@ -277,15 +305,16 @@ export async function POST(req: NextRequest) {
             `,
           });
         } else {
-          // Standard referral email all 3 PDFs
+          // Standard referral email. Still delivers the guides: welcome emails
+          // sent before the guides became signup gifts promised them for a referral.
           await resend.emails.send({
             from: "Tampa Pulse <newsletter@mytampapulse.com>",
             to: referrer.email,
             subject: `Someone signed up with your link 🎉 Here's your Tampa bundle`,
             html: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
                 <div style="text-align: center; margin-bottom: 32px;">
-                  <span style="font-size: 28px; font-weight: 900;">tampa<span style="color: #FF5A36;">pulse</span></span>
+                  <span style="font-size: 28px; font-weight: 900;">tampa<span style="color: #FB6904;">pulse</span></span>
                 </div>
 
                 <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 12px;">You got a referral. 🙌</h1>
@@ -294,31 +323,22 @@ export async function POST(req: NextRequest) {
                   Someone just signed up using your link. You now have <strong>${newCount} referral${newCount !== 1 ? "s" : ""}</strong>.
                 </p>
 
-                <p style="font-size: 15px; line-height: 1.7; color: #444;">
-                  Two bonus guides unlocked on top of the 60-Day Events Guide you already have:
+                <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 24px;">
+                  As a thank you, here are all three Tampa guides, in case you missed one or want to pass them on:
                 </p>
 
-                <div style="margin: 28px 0; display: flex; flex-direction: column; gap: 12px;">
-                  <a href="${siteUrl}/neighborhoods.pdf" style="display: block; background: #FF5A36; color: white; font-weight: 700; font-size: 14px; padding: 14px 24px; border-radius: 10px; text-decoration: none; margin-bottom: 10px;">
-                    Tampa Neighborhoods Guide →<br>
-                    <span style="font-weight: 400; font-size: 12px; opacity: 0.85;">Ybor, SoHo, Hyde Park + more where to actually go</span>
-                  </a>
-                  <a href="${siteUrl}/first-timer.pdf" style="display: block; background: #1a1a1a; color: white; font-weight: 700; font-size: 14px; padding: 14px 24px; border-radius: 10px; text-decoration: none;">
-                    Tampa First-Timer's Checklist →<br>
-                    <span style="font-weight: 400; font-size: 12px; opacity: 0.7;">50 Tampa picks locals actually stand behind</span>
-                  </a>
-                </div>
+                ${giftsBlock(siteUrl)}
 
                 <p style="font-size: 14px; line-height: 1.7; color: #666;">
                   Keep sharing — at <strong>5 referrals</strong> you&apos;re entered for a $250 Tampa Bay gift card. At <strong>10</strong>, Ray-Ban Meta smart glasses. At <strong>25</strong>, dinner for 2 at Bern&apos;s Steak House.
                 </p>
 
-                <p style="font-size: 14px; color: #999; margin-top: 8px;">Your referral link: <a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+                <p style="font-size: 14px; color: #999; margin-top: 8px;">Your referral link: <a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
 
-                <div style="background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 28px 0 0; text-align: center;">
+                <div style="background: #0B0A09; border-radius: 12px; padding: 20px; margin: 28px 0 0; text-align: center;">
                   <p style="font-size: 13px; font-weight: 700; color: #fff; margin: 0 0 6px;">Follow us on Instagram for daily updates</p>
                   <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait until Thursday.</p>
-                  <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FF5A36; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
+                  <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FB6904; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
                 </div>
 
                 <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
@@ -334,16 +354,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Welcome email — copy varies by signup source (isEventSignup + eventDisplayName defined above)
-    await resend.emails.send({
+    const { error: welcomeError } = await resend.emails.send({
       from: "Tampa Pulse <newsletter@mytampapulse.com>",
       to: email,
       subject: isEventSignup
-        ? `You're on the list. Here's something for you while you wait 🎭`
-        : "Your free 60-Day Tampa Events Guide is here 🎉",
+        ? `You're on the list. Here are 3 free guides while you wait 🎭`
+        : "Welcome to Tampa Pulse. Your 3 free guides are inside 🎁",
       html: isEventSignup ? `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
           <div style="text-align: center; margin-bottom: 32px;">
-            <span style="font-size: 28px; font-weight: 900; color: #1a1a1a;">tampa<span style="color: #FF5A36;">pulse</span></span>
+            <span style="font-size: 28px; font-weight: 900; color: #0B0A09;">tampa<span style="color: #FB6904;">pulse</span></span>
           </div>
 
           <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">You're on the list. 🎭</h1>
@@ -353,53 +373,44 @@ export async function POST(req: NextRequest) {
           </p>
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 28px;">
-            In the meantime, I put together something for you. No reason to just sit and wait Tampa's got moves every weekend and I made sure you won't miss any of them.
+            In the meantime, I put together three free guides for you. No reason to just sit and wait. Tampa's got moves every weekend and I made sure you won't miss any of them.
           </p>
 
-          <div style="background: #0d0d0d; border-radius: 16px; padding: 28px; margin: 0 0 28px; text-align: center;">
-            <p style="font-size: 12px; font-weight: 700; color: #FF5A36; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 8px;">Free Gift On Me</p>
-            <p style="font-size: 22px; font-weight: 900; color: #ffffff; margin: 0 0 8px;">60-Day Tampa Events Guide</p>
-            <p style="font-size: 14px; line-height: 1.6; color: #aaa; margin: 0 0 20px;">60 days of concerts, rooftop events, restaurant openings, and weekend moves curated for locals, not tourists.</p>
-            <a href="${siteUrl}/events-guide.pdf" style="display: inline-block; background: #FF5A36; color: white; font-weight: 800; font-size: 15px; padding: 14px 32px; border-radius: 10px; text-decoration: none;">
-              Grab Your Free Guide →
-            </a>
-            <p style="font-size: 11px; color: #666; margin: 12px 0 0;">PDF · Free · No strings</p>
-          </div>
+          ${giftsBlock(siteUrl)}
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 8px;">
             I also send a weekly newsletter every Thursday Tampa's best spots, what's opening, and what's worth your time. You're already on it.
           </p>
 
           <div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 16px 0; text-align: center;">
-            <p style="font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">📬 Want to read past issues?</p>
+            <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">📬 Want to read past issues?</p>
             <p style="font-size: 13px; color: #666; margin: 0 0 12px;">Browse the full archive every issue we've ever sent, all in one place.</p>
-            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #1a1a1a; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
               Read the Archive →
             </a>
           </div>
 
           <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 24px 0;">
-            <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">🎁 Refer a friend, get more</p>
-            <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share your link and unlock bonus guides + giveaway entries:</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">1 referral Tampa Neighborhoods Guide + First-Timer's Checklist</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">5 referrals $250 Tampa Bay gift card entry</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">10 referrals Ray-Ban Meta smart glasses giveaway</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 14px;">25 referrals Dinner for 2 at Bern's Steak House</p>
-            <p style="font-size: 13px; font-weight: 600; color: #FF5A36; margin: 0;">Your link: <a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+            <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">🎁 Refer a friend, win more</p>
+            <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share your link and get giveaway entries:</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">5 referrals: $250 Tampa Bay gift card entry</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">10 referrals: Ray-Ban Meta smart glasses giveaway</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 14px;">25 referrals: Dinner for 2 at Bern's Steak House</p>
+            <p style="font-size: 13px; font-weight: 600; color: #FB6904; margin: 0;">Your link: <a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
           </div>
 
           <div style="background: linear-gradient(135deg, #405DE6, #833AB4, #E1306C, #F77737); border-radius: 12px; padding: 3px; margin: 0 0 28px;">
             <div style="background: #ffffff; border-radius: 10px; padding: 20px; text-align: center;">
-              <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">Daily Tampa drops between newsletters</p>
+              <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">Daily Tampa drops between newsletters</p>
               <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local moves stuff that can't wait until Thursday.</p>
-              <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #1a1a1a; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+              <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
                 Follow @thetampapulse →
               </a>
             </div>
           </div>
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you at the next one.</p>
-          <p style="font-size: 15px; font-weight: 700; color: #1a1a1a; margin-top: 4px;"> Marv</p>
+          <p style="font-size: 15px; font-weight: 700; color: #0B0A09; margin-top: 4px;"> Marv</p>
 
           <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
           <p style="font-size: 11px; color: #999; text-align: center;">
@@ -408,56 +419,47 @@ export async function POST(req: NextRequest) {
           </p>
         </div>
       ` : `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #1a1a1a;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 40px 20px; color: #0B0A09;">
           <div style="text-align: center; margin-bottom: 32px;">
-            <span style="font-size: 28px; font-weight: 900; color: #1a1a1a;">tampa<span style="color: #FF5A36;">pulse</span></span>
+            <span style="font-size: 28px; font-weight: 900; color: #0B0A09;">tampa<span style="color: #FB6904;">pulse</span></span>
           </div>
 
-          <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">Here's your guide. Welcome to the Pulse.</h1>
+          <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">Welcome to the Pulse. 🎉</h1>
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 24px;">
-            You're in. Every Thursday I send Tampa's best events, food drops, hidden gems, and weekend plans direct to your inbox, free.
+            You're in. Every Thursday I send Tampa's best events, food drops, hidden gems, and weekend plans direct to your inbox, free. To start you off, here are three guides on me.
           </p>
 
-          <div style="background: #FFF5F0; border-radius: 16px; padding: 28px; margin: 0 0 28px; text-align: center;">
-            <p style="font-size: 13px; font-weight: 700; color: #FF5A36; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px;">Your Free Download</p>
-            <p style="font-size: 22px; font-weight: 900; color: #1a1a1a; margin: 0 0 8px;">60-Day Tampa Events Guide</p>
-            <p style="font-size: 14px; line-height: 1.6; color: #555; margin: 0 0 20px;">Locals' picks. Not tourist traps. 60 days of concerts, food, openings, and weekend moves the same stuff I curate for the weekly newsletter.</p>
-            <a href="${siteUrl}/events-guide.pdf" style="display: inline-block; background: #FF5A36; color: white; font-weight: 800; font-size: 15px; padding: 14px 32px; border-radius: 10px; text-decoration: none; letter-spacing: -0.01em;">
-              Download Your Guide →
-            </a>
-            <p style="font-size: 11px; color: #999; margin: 12px 0 0;">PDF · Free · No strings</p>
-          </div>
+          ${giftsBlock(siteUrl)}
 
           <div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 0 0 24px; text-align: center;">
-            <p style="font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 0 0 10px;">While you wait for Thursday's issue...</p>
-            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #1a1a1a; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+            <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 10px;">While you wait for Thursday's issue...</p>
+            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
               Read the Latest Issue →
             </a>
           </div>
 
           <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 0 0 24px;">
-            <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">🎁 Refer a friend, unlock more</p>
-            <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share your link and get bonus Tampa guides + giveaway entries:</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">1 referral Tampa Neighborhoods Guide + First-Timer's Checklist (PDFs)</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">5 referrals $250 Tampa Bay gift card entry</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">10 referrals Ray-Ban Meta smart glasses giveaway</p>
-            <p style="font-size: 13px; color: #444; margin: 0 0 14px;">25 referrals Dinner for 2 at Bern's Steak House</p>
-            <p style="font-size: 13px; font-weight: 600; color: #FF5A36; margin: 0;">Your link: <a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
+            <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">🎁 Refer a friend, win more</p>
+            <p style="font-size: 13px; color: #666; margin: 0 0 10px;">Share your link and get giveaway entries:</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">5 referrals: $250 Tampa Bay gift card entry</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 3px;">10 referrals: Ray-Ban Meta smart glasses giveaway</p>
+            <p style="font-size: 13px; color: #444; margin: 0 0 14px;">25 referrals: Dinner for 2 at Bern's Steak House</p>
+            <p style="font-size: 13px; font-weight: 600; color: #FB6904; margin: 0;">Your link: <a href="${referralLink}" style="color: #FB6904;">${referralLink}</a></p>
           </div>
 
           <div style="background: linear-gradient(135deg, #405DE6, #833AB4, #E1306C, #F77737); border-radius: 12px; padding: 3px; margin: 0 0 28px;">
             <div style="background: #ffffff; border-radius: 10px; padding: 20px; text-align: center;">
-              <p style="font-size: 14px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px;">Daily Tampa updates between newsletters</p>
+              <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">Daily Tampa updates between newsletters</p>
               <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local news the stuff that can't wait until Thursday.</p>
-              <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #1a1a1a; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+              <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
                 Follow @thetampapulse →
               </a>
             </div>
           </div>
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you Thursday.</p>
-          <p style="font-size: 15px; font-weight: 700; color: #1a1a1a; margin-top: 4px;"> Marv</p>
+          <p style="font-size: 15px; font-weight: 700; color: #0B0A09; margin-top: 4px;"> Marv</p>
 
           <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
           <p style="font-size: 11px; color: #999; text-align: center;">
@@ -467,6 +469,7 @@ export async function POST(req: NextRequest) {
         </div>
       `,
     });
+    if (welcomeError) console.error("Welcome email failed:", welcomeError);
 
     return NextResponse.json({ success: true, ref: data.id });
   } catch (err) {
