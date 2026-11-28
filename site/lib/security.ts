@@ -29,7 +29,9 @@ export function escapeHtml(str: string): string {
 }
 
 // ── Email validation ─────────────────────────────────────────────────────────
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+// Brackets, quotes, commas and colons are refused so nobody can slip a made-up
+// name or link into the To line, as in "anything<someone@host.com>".
+const EMAIL_RE = /^[^\s@<>()[\]\\",;:]{1,64}@[^\s@<>()[\]\\",;:\/]{1,255}\.[^\s@<>()[\]\\",;:\/]{2,}$/;
 
 export function isValidEmail(email: unknown): email is string {
   return typeof email === "string" && EMAIL_RE.test(email.trim()) && email.length <= 320;
