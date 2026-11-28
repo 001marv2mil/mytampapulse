@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { createHash } from "crypto";
 import { isValidEmail, rateLimit } from "@/lib/security";
+import { getLatestIssueNumber } from "@/lib/newsletter-parser";
 
 async function sendMetaCAPIEvent(
   email: string,
@@ -238,6 +239,12 @@ export async function POST(req: NextRequest) {
 
     const unsubscribeUrl = `${siteUrl}/unsubscribe?token=${data.unsubscribe_token}`;
     const referralLink = `${siteUrl}?ref=${data.id}`;
+    // Reading links in the welcome email go through the unlock route, so a new
+    // subscriber can read right away instead of meeting the subscribe wall.
+    const unlockUrl = `${siteUrl}/api/auth/sub?token=${data.unsubscribe_token}&src=welcome&to=`;
+    const latestIssue = getLatestIssueNumber();
+    const latestIssueUrl = `${unlockUrl}${latestIssue ? `/newsletter/${latestIssue}` : "/newsletter"}`;
+    const archiveUrl = `${unlockUrl}/newsletter`;
 
     // If signed up via referral, credit the referrer
     if (ref && typeof ref === "string") {
@@ -397,7 +404,7 @@ export async function POST(req: NextRequest) {
           <div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 16px 0; text-align: center;">
             <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">📬 Want to read past issues?</p>
             <p style="font-size: 13px; color: #666; margin: 0 0 12px;">Browse the full archive every issue we've ever sent, all in one place.</p>
-            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+            <a href="${archiveUrl}" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
               Read the Archive →
             </a>
           </div>
@@ -446,7 +453,7 @@ export async function POST(req: NextRequest) {
 
           <div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 0 0 24px; text-align: center;">
             <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 10px;">While you wait for Thursday's issue...</p>
-            <a href="${siteUrl}/newsletter" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
+            <a href="${latestIssueUrl}" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
               Read the Latest Issue →
             </a>
           </div>
