@@ -1,5 +1,6 @@
 "use client";
 
+import PulseLogo from "@/components/PulseLogo";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -77,14 +78,12 @@ export default function BlackMaskPage() {
         <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
 
           {/* Logo */}
-          <p className="font-heading text-lg font-black text-white tracking-tight mb-8">
-            Tampa <span className="text-[#FF5A36]">Pulse</span>
-          </p>
+          <p className="mb-8"><PulseLogo light /></p>
 
           {/* Headline */}
           <h1 className="font-heading text-4xl sm:text-5xl font-black text-white leading-tight mb-4">
             You missed it.<br />
-            <span className="text-[#FF5A36]">Join for the next<br />Black Mask Social.</span>
+            <span className="text-[#FB6904]">Join for the next<br />Black Mask Social.</span>
           </h1>
 
           {/* Sub-headline */}
@@ -96,7 +95,7 @@ export default function BlackMaskPage() {
           <div className="flex flex-col items-center gap-2 mb-8">
             <div className="flex gap-0.5">
               {[1,2,3,4,5].map(i => (
-                <svg key={i} className="w-4 h-4 fill-yellow-400" viewBox="0 0 20 20">
+                <svg key={i} className="w-4 h-4 fill-pulse-orange" viewBox="0 0 20 20">
                   <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                 </svg>
               ))}
@@ -127,12 +126,12 @@ export default function BlackMaskPage() {
               placeholder="your@email.com"
               required
               autoComplete="email"
-              className="w-full bg-white/10 border border-white/20 rounded-full px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF5A36]/60 transition-all text-sm backdrop-blur-sm"
+              className="w-full bg-white/10 border border-white/20 rounded-[14px] px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FB6904]/60 transition-all text-sm backdrop-blur-sm"
             />
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FF5A36] hover:bg-[#e5502f] disabled:opacity-60 text-white font-black py-4 rounded-full transition-all text-sm tracking-wide"
+              className="w-full bg-[#FB6904] hover:bg-[#D95500] disabled:opacity-60 text-white font-black py-4 rounded-[14px] transition-all text-sm tracking-wide"
             >
               {loading ? "Sending details…" : "Send Me the Details. It's Free"}
             </button>
@@ -152,7 +151,7 @@ export default function BlackMaskPage() {
             <button
               onClick={handleGoogleSignIn}
               disabled={googleLoading}
-              className="w-full flex items-center justify-center gap-2.5 border border-white/15 bg-white/8 backdrop-blur-sm rounded-full px-4 py-3.5 text-sm text-white/70 font-medium hover:bg-white/15 transition-all disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2.5 border border-white/15 bg-white/8 backdrop-blur-sm rounded-[14px] px-4 py-3.5 text-sm text-white/70 font-medium hover:bg-white/15 transition-all disabled:opacity-50"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
