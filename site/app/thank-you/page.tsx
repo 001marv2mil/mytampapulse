@@ -1,9 +1,15 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Your Guide is on the Way — Tampa Pulse",
-  description: "Download your free 60-Day Tampa Events Guide.",
+  title: "Your 3 Free Guides — Tampa Pulse",
+  description: "Download your 3 free Tampa guides.",
 };
+
+const guides = [
+  { href: "/events-guide.pdf", label: "Events Guide" },
+  { href: "/neighborhoods.pdf", label: "Neighborhoods Guide" },
+  { href: "/first-timer.pdf", label: "First-Timer's Checklist" },
+];
 
 export default function ThankYouPage() {
   return (
@@ -17,24 +23,27 @@ export default function ThankYouPage() {
 
         <h1 className="text-3xl font-black text-gray-900 mb-3 leading-tight">
           You&apos;re in.<br />
-          <span style={{ color: "#FB6904" }}>Here&apos;s your guide.</span>
+          <span style={{ color: "#FB6904" }}>Your 3 free guides.</span>
         </h1>
 
         <p className="text-gray-500 text-base leading-relaxed mb-8">
-          Check your inbox — your 60-Day Tampa Events Guide is on the way. Or download it right now:
+          Download them right now. New subscribers also get all three by email.
         </p>
 
-        {/* Primary CTA */}
-        <a
-          href="/events-guide.pdf"
-          download
-          className="block w-full text-center text-white font-black text-lg py-4 px-8 rounded-2xl mb-4 transition-all hover:scale-[1.02]"
-          style={{ background: "#FB6904" }}
-        >
-          Download the Guide →
-        </a>
+        {/* Free gifts */}
+        {guides.map((guide) => (
+          <a
+            key={guide.href}
+            href={guide.href}
+            download
+            className="block w-full text-center text-white font-black text-lg py-4 px-6 rounded-2xl mb-3 transition-all hover:scale-[1.02]"
+            style={{ background: "#FB6904" }}
+          >
+            {guide.label} ↓
+          </a>
+        ))}
 
-        <p className="text-gray-400 text-xs mb-8">PDF · Free · No strings attached</p>
+        <p className="text-gray-400 text-xs mt-1 mb-8">PDF · Free · No strings attached</p>
 
         {/* Divider */}
         <div className="border-t border-gray-100 pt-7 mb-6">
@@ -46,7 +55,6 @@ export default function ThankYouPage() {
         <div className="bg-orange-50 rounded-xl p-5 text-left mb-6">
           <p className="text-sm font-bold text-gray-900 mb-1">🎁 Refer a friend, unlock more</p>
           <p className="text-xs text-gray-500 leading-relaxed">
-            1 referral → Tampa Neighborhoods Guide + First-Timer&apos;s Checklist<br />
             5 referrals → Restaurant voucher entry<br />
             10+ referrals → $100 gift card &amp; iPad giveaway
           </p>
