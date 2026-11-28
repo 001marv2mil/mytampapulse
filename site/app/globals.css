@@ -5,22 +5,101 @@
   --font-script: "Kaushan Script", cursive;
   --color-awp-gold: #D4AF37;
   --color-awp-gold-soft: #F0D488;
-  --color-pulse-purple: #FF5A36;
-  --color-pulse-purple-hover: #E84E2B;
-  --color-pulse-orange: #FF5A36;
-  --color-pulse-orange-hover: #E84E2B;
-  --color-midnight: #1A2233;
+  /* Tampa Pulse palette: same values as the homepage design (public/home/index.html) */
+  --color-pulse-purple: #FB6904;
+  --color-pulse-purple-hover: #D95500;
+  --color-pulse-orange: #FB6904;
+  --color-pulse-orange-hover: #D95500;
+  --color-midnight: #0B0A09;
   --color-gold: #FFD700;
-  --color-charcoal: #222222;
-  --color-light-gray: #F7F8FA;
-  --color-dark-bg: #0A0A0A;
-  --color-dark-surface: #141414;
-  --color-dark-card: #1A1A1A;
-  --color-dark-border: #2A2A2A;
-  --color-muted: #888888;
+  --color-charcoal: #0B0A09;
+  --color-light-gray: #F5F3F1;
+  --color-dark-bg: #0B0A09;
+  --color-dark-surface: #141210;
+  --color-dark-card: #1C1917;
+  --color-dark-border: #2E2925;
+  --color-muted: #8C847D;
 
-  --font-heading: "Montserrat", sans-serif;
-  --font-body: "Inter", sans-serif;
+  /* Warm neutrals in place of Tailwind's blue-grays */
+  --color-gray-50: #F9F7F5;
+  --color-gray-100: #EFEAE6;
+  --color-gray-200: #E4DDD7;
+  --color-gray-300: #CFC7C0;
+  --color-gray-400: #968D86;
+  --color-gray-500: #6E6660;
+  --color-gray-600: #57504B;
+  --color-gray-700: #3A3531;
+  --color-gray-800: #231F1C;
+  --color-gray-900: #0B0A09;
+  --color-gray-950: #070605;
+
+  /* Brand oranges and peach tints */
+  --color-orange-50: #FFF3EA;
+  --color-orange-100: #FFE6D3;
+  --color-orange-200: #FFD9BD;
+  --color-orange-300: #FFC095;
+  --color-orange-400: #FF8F3F;
+  --color-orange-500: #FB6904;
+  --color-orange-600: #D95500;
+  --color-orange-700: #B34600;
+  --color-orange-800: #8F3900;
+  --color-orange-900: #74300A;
+  --color-orange-950: #3F1600;
+
+  --font-heading: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+  --font-label: "Michroma", sans-serif;
+}
+
+/* ==========================================
+   Homepage design styles for every other page.
+   Unlayered on purpose, so they win over Tailwind utilities.
+   ========================================== */
+
+/* Headlines: condensed, heavy, uppercase */
+.site :is(h1, h2),
+.site h3.font-heading {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.96;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.site h1 { font-size: clamp(2.75rem, 7vw, 5.25rem); }
+.site h1:is(.text-6xl, .text-7xl) { font-size: clamp(3.75rem, 11vw, 8rem); }
+.site h1:is(.text-2xl, .text-3xl) { font-size: clamp(2.25rem, 5vw, 2.875rem); }
+.site h2:is(.text-3xl, .text-4xl) { font-size: clamp(2.5rem, 5.5vw, 3.75rem); }
+.site h2.text-2xl { font-size: 2.125rem; }
+.site h2:is(.text-lg, .text-xl) { font-size: 1.75rem; }
+.site h3.font-heading.text-2xl { font-size: 2rem; }
+.site h3.font-heading:is(.text-lg, .text-xl) { font-size: 1.625rem; }
+.site h3.font-heading.text-base { font-size: 1.375rem; }
+.site h2:not([class]) { font-size: 2rem; margin: 2.25rem 0 0.75rem; }
+
+/* Small spaced labels use Michroma */
+.site :is(p, span, div, label).uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0."]):is(.text-xs, [class*="text-["]) {
+  font-family: var(--font-label);
+  font-weight: 400;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+}
+
+/* Orange buttons: rounded rectangle, bold */
+.site :is(a, button).bg-pulse-orange {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+/* Orange tags (issue numbers and the like) */
+.site span.bg-pulse-orange.rounded-full.text-xs {
+  border-radius: 4px;
+  font-family: var(--font-label);
+  font-weight: 400;
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Gold "reflector" — metallic gold text with a sweeping shine (used on VIP) */
@@ -73,22 +152,10 @@ html {
 
 body {
   font-family: var(--font-body);
-  background-color: #FFFBF7;
-  color: #111111;
+  background-color: #FFFFFF;
+  color: #0B0A09;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-dark-bg);
-}
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 3px;
 }
 
 /* Selection */
