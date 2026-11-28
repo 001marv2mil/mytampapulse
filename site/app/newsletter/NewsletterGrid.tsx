@@ -17,7 +17,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
   const past = issues.slice(1);
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pt-28 pb-24 px-6">
+    <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-24 px-6">
       <div className="max-w-5xl mx-auto">
 
         {/* Milestone Giveaway Banner */}
@@ -54,7 +54,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
             Every Issue, One Place.
           </h1>
           <p className="text-gray-500 text-base max-w-lg">
-            {issues.length} issues and counting. Tampa&apos;s best weekly picks, every Thursday.
+            {issues.length}{" "}issues and counting. Tampa&apos;s best weekly picks, every Thursday.
           </p>
         </motion.div>
 
@@ -68,7 +68,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
                   style={{ backgroundImage: `url(${latest.image})` }} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10" />
                 <div className="relative z-10 p-8 sm:p-10 flex flex-col justify-end min-h-[340px] sm:min-h-[400px]">
-                  <div className="flex items-center gap-3 mb-4">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
                     <span className="bg-pulse-orange text-white text-xs font-bold px-3 py-1 rounded-full">Issue #{latest.number}</span>
                     <span className="text-white/70 text-xs">{latest.date}</span>
                     <span className="text-white/40 text-xs">·</span>
@@ -125,11 +125,11 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
         {/* Bottom CTA */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="mt-16 text-center">
           <p className="text-gray-400 text-sm mb-4">Not subscribed yet?</p>
-          <Link href="/#subscribe">
+          <a href="/#join">
             <button className="bg-pulse-orange hover:bg-pulse-orange-hover text-white font-bold px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-orange-200 text-sm">
               Get it free every Thursday →
             </button>
-          </Link>
+          </a>
         </motion.div>
 
       </div>
