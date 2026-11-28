@@ -16,6 +16,13 @@ const supabase = createClient(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Resend rejects anything over 10 requests a second, counted across the whole
+// account. Pacing a full send takes a while, so allow the function 5 minutes.
+export const maxDuration = 300;
+const SEND_GAP_MS = 150;
+const SEND_ATTEMPTS = 4;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 // Referral reward tiers. Kept intentionally zero-cost to honor: a shoutout and
 // priority on our own events. Edit here to change the ladder.
 const REFERRAL_TIERS: { count: number; reward: string }[] = [
@@ -461,6 +468,7 @@ export async function POST(req: NextRequest) {
           subject: `[TEST] ${parsed.title}`,
           html,
         });
+        if (result.error) throw new Error(result.error.message);
         return NextResponse.json({
           success: true,
           testMode: true,
@@ -531,25 +539,41 @@ export async function POST(req: NextRequest) {
         const unsubscribeUrl = `${siteUrl}/unsubscribe?token=${subscriber.unsubscribe_token}`;
         const html = renderNewsletterHTML(parsed, unsubscribeUrl, issueNumber, subscriber.unsubscribe_token, subscriber.id, subscriber.referral_count ?? 0);
 
-        await resend.emails.send({
+        const message = {
           from: "Tampa Pulse <newsletter@mytampapulse.com>",
           to: subscriber.email,
           subject: parsed.title,
           html,
-        });
+        };
 
-        // Record the send
-        await supabase.from("newsletter_sends").insert({
-          issue_number: issueNumber,
-          subscriber_id: subscriber.id,
-          email_address: subscriber.email,
-        });
+        // Resend reports a rejected send in the result instead of throwing.
+        let result = await resend.emails.send(message);
+        for (let attempt = 1; attempt < SEND_ATTEMPTS && result.error?.name === "rate_limit_exceeded"; attempt++) {
+          await sleep(1000 * attempt);
+          result = await resend.emails.send(message);
+        }
 
-        sentCount++;
+        if (result.error) {
+          // Not recorded, so a later run sends this subscriber the issue again.
+          console.error(`Error sending to ${subscriber.email}:`, result.error);
+          errors.push(result.error.name);
+        } else {
+          // Record the send
+          const { error: recordError } = await supabase.from("newsletter_sends").insert({
+            issue_number: issueNumber,
+            subscriber_id: subscriber.id,
+            email_address: subscriber.email,
+          });
+          if (recordError) console.error(`Sent to ${subscriber.email} but could not record it:`, recordError);
+
+          sentCount++;
+        }
       } catch (err) {
         console.error(`Error sending to ${subscriber.email}:`, err);
-        errors.push(`${subscriber.email}: ${String(err)}`);
+        errors.push("exception");
       }
+
+      await sleep(SEND_GAP_MS);
     }
 
     return NextResponse.json({
@@ -557,7 +581,10 @@ export async function POST(req: NextRequest) {
       issueNumber,
       sent: sentCount,
       total: subscribers.length,
-      errors: errors.length > 0 ? errors : undefined,
+      // The backup GitHub Action prints this reply into a public log, so it says
+      // how many failed and why, never who. Addresses are in the server log.
+      failed: errors.length,
+      errors: errors.length > 0 ? Array.from(new Set(errors)) : undefined,
     });
   } catch (err) {
     console.error("Send newsletter error:", err);
