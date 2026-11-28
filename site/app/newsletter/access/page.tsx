@@ -29,21 +29,14 @@ export default function NewsletterAccessPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7] flex items-center justify-center px-5 py-20">
+    <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center px-5 py-20">
       <div className="w-full max-w-md">
-
-        {/* Logo */}
-        <div className="text-center mb-10">
-          <a href="/newsletter" className="font-heading text-2xl font-black text-gray-900 tracking-tight">
-            Tampa <span className="text-[#FF5A36]">Pulse</span>
-          </a>
-        </div>
 
         {sent ? (
           /* Success state */
           <div className="bg-white rounded-3xl border border-orange-100 shadow-lg p-10 text-center">
-            <div className="w-14 h-14 bg-green-50 border border-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
-              <svg className="w-7 h-7 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <div className="w-14 h-14 bg-orange-50 border border-orange-200 rounded-full flex items-center justify-center mx-auto mb-5">
+              <svg className="w-7 h-7 text-pulse-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -71,12 +64,12 @@ export default function NewsletterAccessPage() {
                 placeholder="your@email.com"
                 required
                 autoComplete="email"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FF5A36]/60 transition-all"
+                className="w-full border border-gray-200 rounded-xl px-4 py-3.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FB6904]/60 transition-all"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#FF5A36] hover:bg-[#e5502f] disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all text-sm"
+                className="w-full bg-[#FB6904] hover:bg-[#D95500] disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all text-sm"
               >
                 {loading ? "Sending…" : "Send Me the Link"}
               </button>
@@ -86,7 +79,7 @@ export default function NewsletterAccessPage() {
 
             <p className="text-gray-400 text-xs mt-6 text-center">
               Not subscribed yet?{" "}
-              <a href="/" className="text-[#FF5A36] hover:underline">Subscribe free →</a>
+              <a href="/" className="text-[#FB6904] hover:underline">Subscribe free →</a>
             </p>
           </div>
         )}
