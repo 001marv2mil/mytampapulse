@@ -82,8 +82,9 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
 
   // Check subscriber cookie set when they click any email link or magic link.
   // Works on any device, any country, without a password.
-  // ?preview=true bypasses the gate for local draft review (never deployed in production).
-  let isSubscriber = preview === "true";
+  // ?preview=true skips the gate for reviewing drafts on your own machine only.
+  // On the live site it does nothing, or anyone could read without subscribing.
+  let isSubscriber = process.env.NODE_ENV !== "production" && preview === "true";
   let subscriberId: string | undefined;
   const cookieStore = await cookies();
   const spToken = cookieStore.get("sp_token")?.value;
@@ -180,6 +181,12 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
               <a href="/" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
                 Subscribe Free →
               </a>
+              <p className="mt-5 text-gray-500 text-sm">
+                Already subscribed?{" "}
+                <Link href="/newsletter/access" className="text-pulse-orange font-semibold underline">
+                  Get your link →
+                </Link>
+              </p>
               <div className="mt-6 pt-6 border-t border-gray-100">
                 <Link href={`/newsletter/${getLatestIssueNumber()}`} className="text-pulse-orange text-sm hover:underline">
                   Read the latest issue →
