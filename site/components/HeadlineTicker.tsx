@@ -10,13 +10,13 @@ export interface Headline {
 
 const CATEGORY_STYLES: Record<string, { bg: string; text: string; border: string; glow: string }> = {
   "NOW": { bg: "bg-pulse-orange/25", text: "text-pulse-orange", border: "border-pulse-orange/20", glow: "text-pulse-orange/80" },
-  "TRAFFIC": { bg: "bg-amber-500/25", text: "text-amber-400", border: "border-amber-500/20", glow: "text-amber-300/80" },
-  "NEW OPENING": { bg: "bg-emerald-500/25", text: "text-emerald-400", border: "border-emerald-500/20", glow: "text-emerald-300/80" },
-  "THIS WEEKEND": { bg: "bg-blue-500/25", text: "text-blue-400", border: "border-blue-500/20", glow: "text-blue-300/80" },
-  "REAL ESTATE": { bg: "bg-purple-500/25", text: "text-purple-400", border: "border-purple-500/20", glow: "text-purple-300/80" },
-  "HEADS UP": { bg: "bg-rose-500/25", text: "text-rose-400", border: "border-rose-500/20", glow: "text-rose-300/80" },
-  "FYI": { bg: "bg-cyan-500/25", text: "text-cyan-400", border: "border-cyan-500/20", glow: "text-cyan-300/80" },
-  "TRENDING": { bg: "bg-pink-500/25", text: "text-pink-400", border: "border-pink-500/20", glow: "text-pink-300/80" },
+  "TRAFFIC": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "NEW OPENING": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "THIS WEEKEND": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "REAL ESTATE": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "HEADS UP": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "FYI": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
+  "TRENDING": { bg: "bg-pulse-orange/25", text: "text-orange-400", border: "border-pulse-orange/20", glow: "text-orange-300/80" },
 };
 
 export default function HeadlineTicker({ headlines }: { headlines: Headline[] }) {

@@ -69,7 +69,7 @@ export default function ScrollGate({
           className="absolute bottom-0 left-0 right-0 pointer-events-none"
           style={{
             height: "300px",
-            background: "linear-gradient(to bottom, transparent, #FFFBF7)",
+            background: "linear-gradient(to bottom, transparent, #FFFFFF)",
             opacity: fadeAmount,
           }}
         />
@@ -94,12 +94,12 @@ export default function ScrollGate({
             <p className="text-gray-400 text-xs mb-8">
               Takes 10 seconds. No spam, ever.
             </p>
-            <Link
+            <a
               href="/"
               className="block w-full bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors text-center"
             >
               Subscribe Free →
-            </Link>
+            </a>
             <p className="mt-5 text-gray-400 text-xs">
               Already subscribed?{" "}
               <Link href="/newsletter/access" className="text-pulse-orange hover:underline font-medium">

@@ -5,9 +5,9 @@ import type { CommunityPost as CommunityPostType } from "@/lib/data";
 
 const TYPE_STYLES = {
   poll: { label: "Poll", bg: "bg-pulse-orange/20", text: "text-pulse-orange", dot: "bg-pulse-orange" },
-  question: { label: "Question", bg: "bg-blue-500/20", text: "text-blue-400", dot: "bg-blue-400" },
+  question: { label: "Question", bg: "bg-pulse-orange/20", text: "text-orange-400", dot: "bg-orange-400" },
   announcement: { label: "Announcement", bg: "bg-white/10", text: "text-white/70", dot: "bg-white/50" },
-  community_event: { label: "Community Event", bg: "bg-emerald-500/20", text: "text-emerald-400", dot: "bg-emerald-400" },
+  community_event: { label: "Community Event", bg: "bg-pulse-orange/20", text: "text-orange-400", dot: "bg-orange-400" },
 };
 
 const REACTIONS = [
@@ -276,13 +276,13 @@ export default function CommunityPost({ post }: { post: CommunityPostType }) {
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
             {post.eventDate && (
               <div className="flex items-center gap-2">
-                <span className="text-emerald-400 text-xs">📅</span>
+                <span className="text-orange-400 text-xs">📅</span>
                 <span className="text-white/50 text-sm">{post.eventDate}</span>
               </div>
             )}
             {post.eventLocation && (
               <div className="flex items-center gap-2">
-                <span className="text-emerald-400 text-xs">📍</span>
+                <span className="text-orange-400 text-xs">📍</span>
                 <span className="text-white/50 text-sm">{post.eventLocation}</span>
               </div>
             )}
@@ -291,8 +291,8 @@ export default function CommunityPost({ post }: { post: CommunityPostType }) {
             onClick={handleInterested}
             className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
               interested
-                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                : "bg-white/[0.05] text-white/50 border border-white/10 hover:bg-emerald-500/10 hover:text-emerald-400 hover:border-emerald-500/20 cursor-pointer"
+                ? "bg-pulse-orange/20 text-orange-400 border border-pulse-orange/30"
+                : "bg-white/[0.05] text-white/50 border border-white/10 hover:bg-pulse-orange/10 hover:text-orange-400 hover:border-pulse-orange/20 cursor-pointer"
             }`}
           >
             <span>{interested ? "✓" : "👋"}</span>
