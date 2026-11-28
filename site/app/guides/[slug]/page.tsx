@@ -93,7 +93,7 @@ export default async function GuidePage({ params }: PageProps) {
   if (!guide) notFound();
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pt-24 pb-20">
+    <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
       <article className="max-w-2xl mx-auto px-6">
         <Link href="/guides" className="text-gray-400 hover:text-pulse-orange text-sm transition-colors">
           &larr; All guides
@@ -119,12 +119,12 @@ export default async function GuidePage({ params }: PageProps) {
           <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
             Tampa Pulse is the weekly rundown of what&apos;s actually happening in Tampa Bay. Free, 10 seconds to subscribe.
           </p>
-          <Link
+          <a
             href="/"
             className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors"
           >
             Subscribe Free →
-          </Link>
+          </a>
         </div>
       </article>
     </div>
