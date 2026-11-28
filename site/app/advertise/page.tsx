@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 
 const PACKAGES = [
@@ -43,7 +42,7 @@ const PACKAGES = [
     includes: [
       "Everything in Featured Spot",
       "\"Presented by [your brand]\" throughout issue",
-      "1 Instagram feed post (@mytampapulse)",
+      "1 Instagram feed post (@thetampapulse)",
       "2 Instagram stories",
       "Tagged + linked across all placements",
       "Monthly recaps of reach & engagement",
@@ -82,14 +81,14 @@ export default function AdvertisePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7]">
+    <div className="min-h-screen bg-[#FFFFFF]">
 
       {/* Hero */}
-      <section className="pt-32 pb-20 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+      <section className="pt-14 pb-20 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
         <div className="max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <div className="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-6 shadow-sm">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-pulse-orange rounded-full animate-pulse" />
               <span className="text-gray-700 text-xs font-bold tracking-wider uppercase">Accepting Sponsors · Limited Spots</span>
             </div>
 
@@ -128,7 +127,7 @@ export default function AdvertisePage() {
       </section>
 
       {/* Why it works */}
-      <section className="py-20 px-6 bg-[#FFFBF7]">
+      <section className="py-20 px-6 bg-[#FFFFFF]">
         <div className="max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             className="mb-12">
@@ -239,7 +238,7 @@ export default function AdvertisePage() {
 
           {submitted ? (
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-              className="bg-white border border-green-200 rounded-3xl p-10 text-center">
+              className="bg-white border border-orange-200 rounded-3xl p-10 text-center">
               <div className="text-4xl mb-4">🎉</div>
               <h3 className="font-heading font-black text-gray-900 text-2xl mb-2">We got it!</h3>
               <p className="text-gray-500 text-sm">We&apos;ll be in touch within 24 hours to lock in your spot.</p>
@@ -294,8 +293,8 @@ export default function AdvertisePage() {
         </div>
       </section>
 
-      <div className="py-10 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center">
-        <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Back to home</Link>
+      <div className="py-10 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center">
+        <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Back to home</a>
       </div>
 
     </div>
