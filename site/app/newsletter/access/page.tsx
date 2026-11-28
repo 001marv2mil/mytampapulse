@@ -14,12 +14,17 @@ export default function NewsletterAccessPage() {
     setLoading(true);
     setError("");
     try {
-      await fetch("/api/send-magic-link", {
+      const res = await fetch("/api/send-magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      // Always show success — don't reveal whether email exists
+      if (res.status === 429) {
+        setError("Too many tries. Wait a minute, then try again.");
+        return;
+      }
+      if (!res.ok) throw new Error();
+      // A known and an unknown email get the same reply, so this never reveals who subscribes.
       setSent(true);
     } catch {
       setError("Something went wrong. Try again.");
