@@ -88,11 +88,11 @@ export default function FoodFaqPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="min-h-screen bg-[#FFFBF7]">
+      <div className="min-h-screen bg-[#FFFFFF]">
         {/* Hero */}
         <section
-          className="pt-32 pb-16 px-6"
-          style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}
+          className="pt-14 pb-16 px-6"
+          style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}
         >
           <div className="max-w-3xl mx-auto">
             <div className="flex items-center gap-3 mb-6">
@@ -139,20 +139,20 @@ export default function FoodFaqPage() {
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">
               Find Hidden Gems Every Week
             </h2>
-            <p className="text-white/80 text-base mb-8">
+            <p className="text-white text-base mb-8">
               Tampa Pulse covers new restaurant openings and under-the-radar food spots
               every Thursday. Free newsletter from people who actually eat here.
             </p>
-            <Link
+            <a
               href="/"
               className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg"
             >
               Subscribe Free →
-            </Link>
+            </a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
           <Link
             href="/tampa/food"
             className="text-gray-400 hover:text-gray-700 text-sm transition-colors"
@@ -162,9 +162,9 @@ export default function FoodFaqPage() {
           <Link href="/faq" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             All FAQs
           </Link>
-          <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
+          <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             Home
-          </Link>
+          </a>
         </div>
       </div>
     </>
