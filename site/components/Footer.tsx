@@ -12,6 +12,7 @@ export default function Footer() {
         </a>
         <div className="flex flex-wrap gap-5">
           <Link href="/newsletter" className={link}>This Week</Link>
+          <Link href="/newsletter/access" className={link}>Subscriber access</Link>
           <Link href="/pulse-plus" className={link}>Pulse+</Link>
           <Link href="/advertise" className={link}>Advertise</Link>
           <a href="https://instagram.com/thetampapulse" target="_blank" rel="noopener noreferrer" className={link}>@thetampapulse</a>
