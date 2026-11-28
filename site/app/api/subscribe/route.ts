@@ -96,9 +96,21 @@ export async function POST(req: NextRequest) {
 
     // Derive these early so they're available in the duplicate handler too
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mytampapulse.com";
-    const isEventSignup = source && source !== "join";
-    const eventDisplayName =
-      source === "black-mask" ? "Black Mask Social" : (source || "the next event");
+    // `source` comes from the browser and ends up in emails we send, so keep only
+    // what an event name needs. Without "<", "." or "/" it can't carry markup or
+    // a link. More than 4 digits (not counting a year) could be a phone number.
+    const cleaned = typeof source === "string"
+      ? source
+          .normalize("NFC")
+          .replace(/[^A-Za-z0-9À-ÿ '’&,!:+()–-]/g, "")
+          .replace(/ {2,}/g, " ")
+          .trim()
+          .slice(0, 60)
+      : "";
+    const digits = cleaned.replace(/\b20\d{2}\b/, "").replace(/\D/g, "").length;
+    const safeSource = digits > 4 ? "" : cleaned;
+    const isEventSignup = safeSource !== "" && safeSource !== "join";
+    const eventDisplayName = safeSource === "black-mask" ? "Black Mask Social" : safeSource;
 
     // Insert subscriber
     const { data, error } = await supabase
