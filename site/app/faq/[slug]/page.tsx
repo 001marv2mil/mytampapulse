@@ -1,5 +1,4 @@
 import { Metadata } from 'next'
-import Link from 'next/link'
 
 const FAQ_TOPICS = [
   { slug: 'things-to-do-in-tampa-this-weekend', title: 'Things To Do in Tampa This Weekend', neighborhood: null },
@@ -77,7 +76,7 @@ export default async function FAQSlugPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <div className="mt-12">
-        <Link href="/" className="text-blue-600 hover:underline">← Tampa Pulse Home</Link>
+        <a href="/" className="text-pulse-orange hover:underline">← Tampa Pulse Home</a>
       </div>
     </main>
   )

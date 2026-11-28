@@ -100,8 +100,8 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
 
   if (hood) {
     return (
-      <div className="min-h-screen bg-[#FFFBF7]">
-        <section className="pt-32 pb-16 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+      <div className="min-h-screen bg-[#FFFFFF]">
+        <section className="pt-14 pb-16 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
           <div className="max-w-4xl mx-auto">
             <Link href="/tampa" className="inline-flex items-center gap-1 text-pulse-orange text-xs font-bold tracking-wider uppercase mb-8 hover:opacity-70 transition-opacity">
               ← Tampa Guide
@@ -141,14 +141,14 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
         <section className="py-16 px-6 bg-pulse-orange">
           <div className="max-w-xl mx-auto text-center">
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">Get {hood.name} in Your Inbox</h2>
-            <p className="text-white/80 text-base mb-8">The best of Tampa Bay every Thursday — events, food, nightlife, hidden gems. Free.</p>
-            <Link href="/#subscribe" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</Link>
+            <p className="text-white text-base mb-8">The best of Tampa Bay every Thursday — events, food, nightlife, hidden gems. Free.</p>
+            <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
           <Link href="/tampa" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Tampa Guide</Link>
-          <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</Link>
+          <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</a>
           <Link href="/faq" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">FAQ</Link>
         </div>
       </div>
@@ -158,8 +158,8 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
   const { items, weekItems } = getCategoryContent(category);
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7]">
-      <section className="pt-32 pb-16 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+    <div className="min-h-screen bg-[#FFFFFF]">
+      <section className="pt-14 pb-16 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
         <div className="max-w-4xl mx-auto">
           <Link href="/tampa" className="inline-flex items-center gap-1 text-pulse-orange text-xs font-bold tracking-wider uppercase mb-8 hover:opacity-70 transition-opacity">← Tampa Guide</Link>
           <div className="text-5xl mb-4">{config.emoji}</div>
@@ -222,14 +222,14 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
       <section className="py-16 px-6 bg-pulse-orange">
         <div className="max-w-xl mx-auto text-center">
           <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">Never Miss a Tampa Moment</h2>
-          <p className="text-white/80 text-base mb-8 max-w-md mx-auto">The best of Tampa Bay hits your inbox every Thursday — events, food, nightlife, hidden gems. Free, always.</p>
-          <Link href="/#subscribe" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</Link>
+          <p className="text-white text-base mb-8 max-w-md mx-auto">The best of Tampa Bay hits your inbox every Thursday — events, food, nightlife, hidden gems. Free, always.</p>
+          <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</a>
         </div>
       </section>
 
-      <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+      <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
         <Link href="/tampa" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Tampa Guide</Link>
-        <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</Link>
+        <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</a>
         <Link href="/faq" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">FAQ</Link>
       </div>
     </div>

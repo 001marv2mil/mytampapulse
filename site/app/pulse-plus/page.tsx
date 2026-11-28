@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 
 const freeFeatures = [
@@ -50,10 +49,10 @@ export default function PulsePlusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFBF7]">
+    <div className="min-h-screen bg-[#FFFFFF]">
 
       {/* Hero */}
-      <section className="pt-32 pb-20 px-6 text-center" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+      <section className="pt-14 pb-20 px-6 text-center" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-6 shadow-sm">
             <span className="w-2 h-2 bg-pulse-orange rounded-full animate-pulse" />
@@ -98,10 +97,10 @@ export default function PulsePlusPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/#subscribe"
+              <a href="/#join"
                 className="block w-full text-center bg-white border border-gray-300 hover:border-gray-400 text-gray-700 font-bold py-3.5 rounded-xl transition-all duration-200 text-sm">
                 Subscribe Free
-              </Link>
+              </a>
             </motion.div>
 
             {/* Pulse+ */}
@@ -109,7 +108,7 @@ export default function PulsePlusPage() {
               transition={{ delay: 0.2 }}
               className="relative bg-gray-900 border border-gray-800 rounded-3xl p-8 overflow-hidden">
               <div className="absolute top-0 right-0 w-48 h-48 pointer-events-none"
-                style={{ background: "radial-gradient(circle at top right, rgba(255,90,54,0.15), transparent 70%)" }} />
+                style={{ background: "radial-gradient(circle at top right, rgba(251,105,4,0.15), transparent 70%)" }} />
               <div className="absolute -top-3 left-8">
                 <span className="bg-pulse-orange text-white text-xs font-black tracking-wider uppercase px-4 py-1.5 rounded-full shadow-lg">
                   Most Popular
@@ -151,7 +150,7 @@ export default function PulsePlusPage() {
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
             <div className="text-4xl mb-5">⚡</div>
             <h2 className="font-heading text-4xl sm:text-5xl font-black text-white mb-4 leading-tight">Be the First In</h2>
-            <p className="text-white/80 text-base mb-10 max-w-md mx-auto">
+            <p className="text-white text-base mb-10 max-w-md mx-auto">
               Join the waitlist and we&apos;ll let you know the second Pulse+ goes live. Early birds lock in a special rate.
             </p>
             {submitted ? (
@@ -213,8 +212,8 @@ export default function PulsePlusPage() {
         </div>
       </section>
 
-      <div className="py-10 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center">
-        <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Back to home</Link>
+      <div className="py-10 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center">
+        <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">← Back to home</a>
       </div>
 
     </div>

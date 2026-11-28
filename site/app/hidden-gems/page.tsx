@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 export const metadata = {
   title: "Tampa's 50 Best Hidden Spots | Tampa Pulse",
@@ -69,20 +68,20 @@ const gems = [
 
 const categoryColors: Record<string, string> = {
   Food: "bg-orange-100 text-orange-700",
-  Bars: "bg-purple-100 text-purple-700",
-  Music: "bg-blue-100 text-blue-700",
-  Explore: "bg-green-100 text-green-700",
-  Markets: "bg-yellow-100 text-yellow-700",
-  Outdoor: "bg-teal-100 text-teal-700",
-  Coffee: "bg-amber-100 text-amber-700",
-  Culture: "bg-pink-100 text-pink-700",
-  Views: "bg-sky-100 text-sky-700",
-  Shop: "bg-indigo-100 text-indigo-700",
+  Bars: "bg-orange-100 text-orange-700",
+  Music: "bg-orange-100 text-orange-700",
+  Explore: "bg-orange-100 text-orange-700",
+  Markets: "bg-orange-100 text-orange-700",
+  Outdoor: "bg-orange-100 text-orange-700",
+  Coffee: "bg-orange-100 text-orange-700",
+  Culture: "bg-orange-100 text-orange-700",
+  Views: "bg-orange-100 text-orange-700",
+  Shop: "bg-orange-100 text-orange-700",
 };
 
 export default function HiddenGemsPage() {
   return (
-    <div className="min-h-screen bg-[#FFFBF7] pt-24 pb-20">
+    <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
       <div className="max-w-3xl mx-auto px-6">
 
         {/* Header */}
@@ -132,12 +131,12 @@ export default function HiddenGemsPage() {
           <p className="text-white/50 text-sm mb-6">
             It drops every Thursday in Tampa Pulse. Free.
           </p>
-          <Link
+          <a
             href="/"
             className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
           >
             Subscribe Free →
-          </Link>
+          </a>
         </div>
 
       </div>

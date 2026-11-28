@@ -13,9 +13,9 @@ export default function CommunityPage() {
   const unpinned = communityPosts.filter((p) => !p.pinned);
 
   return (
-    <div className="pt-16 pb-20">
+    <div className="min-h-screen bg-[#0B0A09] pb-20">
       {/* Rotating headline ticker */}
-      <div className="sticky top-16 z-40">
+      <div className="sticky top-[70px] z-40">
         <HeadlineTicker headlines={headlines} />
       </div>
 

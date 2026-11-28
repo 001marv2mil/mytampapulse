@@ -1,5 +1,6 @@
 "use client";
 
+import PulseLogo from "@/components/PulseLogo";
 import { useState, useEffect } from "react";
 
 export default function SharePage() {
@@ -60,12 +61,10 @@ export default function SharePage() {
         <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
 
           {/* Logo */}
-          <p className="font-heading text-lg font-black text-white tracking-tight mb-8">
-            Tampa <span className="text-[#FF5A36]">Pulse</span>
-          </p>
+          <p className="mb-8"><PulseLogo light /></p>
 
           {/* Checkmark */}
-          <div className="w-16 h-16 rounded-full bg-[#FF5A36] flex items-center justify-center mb-5 shadow-lg shadow-[#FF5A36]/30">
+          <div className="w-16 h-16 rounded-full bg-[#FB6904] flex items-center justify-center mb-5 shadow-lg shadow-[#FB6904]/30">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
               <path d="M5 13l4 4L19 7" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -75,13 +74,13 @@ export default function SharePage() {
           <h1 className="font-heading text-4xl sm:text-5xl font-black text-white leading-tight mb-2">
             You&apos;re in. 🎭
           </h1>
-          <p className="text-[#FF5A36] font-bold tracking-wide uppercase text-sm mb-2">
+          <p className="text-[#FB6904] font-bold tracking-wide uppercase text-sm mb-2">
             {eventName}
           </p>
 
           {/* Scarcity bar */}
           <div className="flex items-center gap-2 mb-7 bg-white/8 border border-white/10 rounded-full px-4 py-2">
-            <span className="w-2 h-2 rounded-full bg-[#FF5A36] animate-pulse inline-block" />
+            <span className="w-2 h-2 rounded-full bg-[#FB6904] animate-pulse inline-block" />
             <p className="text-white/60 text-xs font-semibold">Spots are filling fast. Your friends aren&apos;t in yet.</p>
           </div>
 
@@ -89,8 +88,8 @@ export default function SharePage() {
           <div className="w-full space-y-3 mb-8">
             <button
               onClick={handleCopy}
-              className="w-full py-4 rounded-full font-black text-sm tracking-wide transition-all"
-              style={{ background: copied ? "#22c55e" : "#FF5A36", color: "white" }}
+              className="w-full py-4 rounded-[14px] font-black text-sm tracking-wide transition-all"
+              style={{ background: copied ? "#22c55e" : "#FB6904", color: "white" }}
             >
               {copied ? "Link Copied. Send it. ✓" : "Copy My Link and Share"}
             </button>
@@ -99,7 +98,7 @@ export default function SharePage() {
               href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-4 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all"
+              className="w-full py-4 rounded-[14px] font-bold text-sm flex items-center justify-center gap-2 transition-all"
               style={{ background: "#25D366", color: "white" }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -110,7 +109,7 @@ export default function SharePage() {
 
             <a
               href={`sms:?body=${encodeURIComponent(smsText)}`}
-              className="w-full py-4 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all border"
+              className="w-full py-4 rounded-[14px] font-bold text-sm flex items-center justify-center gap-2 transition-all border"
               style={{ background: "rgba(255,255,255,0.07)", borderColor: "rgba(255,255,255,0.15)", color: "white" }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -16,7 +16,9 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   return (
     <>
       {!standalone && <FloatingNav />}
-      <main>{children}</main>
+      {/* "site" scopes the headline, label and button styles in globals.css (event pages keep their own). */}
+      {/* /email-preview shows the emails as they are sent, so it is left unstyled too. */}
+      <main className={standalone || pathname === "/email-preview" ? undefined : "site"}>{children}</main>
       {!standalone && <FooterWrapper />}
     </>
   );

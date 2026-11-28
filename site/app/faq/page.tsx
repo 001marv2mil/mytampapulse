@@ -97,11 +97,11 @@ export default function FaqPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="min-h-screen bg-[#FFFBF7]">
+      <div className="min-h-screen bg-[#FFFFFF]">
         {/* Hero */}
         <section
-          className="pt-32 pb-16 px-6"
-          style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}
+          className="pt-14 pb-16 px-6"
+          style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}
         >
           <div className="max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-6 shadow-sm">
@@ -175,26 +175,26 @@ export default function FaqPage() {
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">
               Get Tampa Delivered Weekly
             </h2>
-            <p className="text-white/80 text-base mb-8 max-w-md mx-auto">
+            <p className="text-white text-base mb-8 max-w-md mx-auto">
               Stop Googling. Subscribe to Tampa Pulse and get the best events, food, and
               things to do every Thursday. Free.
             </p>
-            <Link
+            <a
               href="/"
               className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg"
             >
               Subscribe Free at mytampapulse.com →
-            </Link>
+            </a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
           <Link href="/tampa" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             Tampa Guide
           </Link>
-          <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
+          <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             Home
-          </Link>
+          </a>
         </div>
       </div>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import PulseLogo from "@/components/PulseLogo";
 import { useState, useEffect } from "react";
 
 export default function JoinPage() {
@@ -77,14 +78,12 @@ export default function JoinPage() {
         <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
 
           {/* Logo */}
-          <p className="font-heading text-lg font-black text-white tracking-tight mb-8">
-            Tampa <span className="text-[#FF5A36]">Pulse</span>
-          </p>
+          <p className="mb-8"><PulseLogo light /></p>
 
           {/* Headline */}
           <h1 className="font-heading text-4xl sm:text-5xl font-black text-white leading-tight mb-4">
             Want in on<br />
-            <span className="text-[#FF5A36]">the next one?</span>
+            <span className="text-[#FB6904]">the next one?</span>
           </h1>
 
           {/* Sub-headline */}
@@ -117,12 +116,12 @@ export default function JoinPage() {
               placeholder="your@email.com"
               required
               autoComplete="email"
-              className="w-full bg-white/10 border border-white/20 rounded-full px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF5A36]/60 transition-all text-sm backdrop-blur-sm"
+              className="w-full bg-white/10 border border-white/20 rounded-[14px] px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FB6904]/60 transition-all text-sm backdrop-blur-sm"
             />
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FF5A36] hover:bg-[#e5502f] disabled:opacity-60 text-white font-black py-4 rounded-full transition-all text-sm tracking-wide"
+              className="w-full bg-[#FB6904] hover:bg-[#D95500] disabled:opacity-60 text-white font-black py-4 rounded-[14px] transition-all text-sm tracking-wide"
             >
               {loading ? "One sec…" : "I'm In. It's Free"}
             </button>

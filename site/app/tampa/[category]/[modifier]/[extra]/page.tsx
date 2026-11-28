@@ -101,9 +101,9 @@ export default async function ThreeLevelPage({ params }: { params: Promise<Param
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="min-h-screen bg-[#FFFBF7]">
+      <div className="min-h-screen bg-[#FFFFFF]">
         {/* Hero */}
-        <section className="pt-32 pb-16 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+        <section className="pt-14 pb-16 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
           <div className="max-w-3xl mx-auto">
             {/* Breadcrumb */}
             <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-6 flex-wrap">
@@ -133,10 +133,10 @@ export default async function ThreeLevelPage({ params }: { params: Promise<Param
               <p className="text-gray-500 text-sm">
                 Subscribe free and get the best local picks delivered straight to your inbox.
               </p>
-              <Link href="/#subscribe"
+              <a href="/#join"
                 className="inline-block mt-5 bg-pulse-orange text-white font-black px-7 py-3 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02]">
                 Subscribe Free →
-              </Link>
+              </a>
             </div>
 
             {/* Other modifiers */}
@@ -176,14 +176,14 @@ export default async function ThreeLevelPage({ params }: { params: Promise<Param
             <p className="text-gray-400 text-base mb-8">
               2,317 Tampa locals get the best {cat.name.toLowerCase()} picks — and everything else worth knowing — every week.
             </p>
-            <Link href="/#subscribe"
+            <a href="/#join"
               className="inline-block bg-pulse-orange text-white font-black px-8 py-4 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02] shadow-lg">
               Get the Free Newsletter →
-            </Link>
+            </a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
           <Link href={`/tampa/${hood.slug}/${cat.slug}`} className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             ← {cat.name} in {hood.name}
           </Link>

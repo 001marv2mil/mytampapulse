@@ -50,23 +50,23 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 const TAG_COLORS: Record<string, string> = {
   "Top Pick": "bg-orange-50 text-pulse-orange",
-  "Hidden Gem": "bg-amber-50 text-amber-600",
-  "Must Go": "bg-red-50 text-red-500",
-  "Must Try": "bg-red-50 text-red-500",
-  "Iconic": "bg-purple-50 text-purple-600",
-  "Local Fave": "bg-green-50 text-green-600",
-  "Local Institution": "bg-green-50 text-green-600",
-  "Rooftop": "bg-sky-50 text-sky-600",
-  "Best View": "bg-sky-50 text-sky-600",
+  "Hidden Gem": "bg-orange-50 text-orange-600",
+  "Must Go": "bg-orange-50 text-orange-600",
+  "Must Try": "bg-orange-50 text-orange-600",
+  "Iconic": "bg-orange-50 text-orange-600",
+  "Local Fave": "bg-orange-50 text-orange-600",
+  "Local Institution": "bg-orange-50 text-orange-600",
+  "Rooftop": "bg-orange-50 text-orange-600",
+  "Best View": "bg-orange-50 text-orange-600",
   "Only in Tampa": "bg-orange-50 text-pulse-orange",
-  "Coffee": "bg-yellow-50 text-yellow-700",
-  "Unique": "bg-teal-50 text-teal-600",
-  "Weekly": "bg-blue-50 text-blue-600",
-  "Must Experience": "bg-red-50 text-red-500",
-  "Free Fridays": "bg-green-50 text-green-600",
-  "NFL": "bg-red-50 text-red-500",
-  "NHL": "bg-blue-50 text-blue-600",
-  "Spring Training": "bg-green-50 text-green-600",
+  "Coffee": "bg-orange-50 text-orange-600",
+  "Unique": "bg-orange-50 text-orange-600",
+  "Weekly": "bg-orange-50 text-orange-600",
+  "Must Experience": "bg-orange-50 text-orange-600",
+  "Free Fridays": "bg-orange-50 text-orange-600",
+  "NFL": "bg-orange-50 text-orange-600",
+  "NHL": "bg-orange-50 text-orange-600",
+  "Spring Training": "bg-orange-50 text-orange-600",
 };
 
 export default async function TwoLevelPage({ params }: { params: Promise<Params> }) {
@@ -125,9 +125,9 @@ export default async function TwoLevelPage({ params }: { params: Promise<Params>
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="min-h-screen bg-[#FFFBF7]">
+      <div className="min-h-screen bg-[#FFFFFF]">
         {/* Hero */}
-        <section className="pt-32 pb-16 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+        <section className="pt-14 pb-16 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
           <div className="max-w-3xl mx-auto">
             <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-6 flex-wrap">
               {breadcrumb.map((b, i) => (
@@ -190,10 +190,10 @@ export default async function TwoLevelPage({ params }: { params: Promise<Params>
             <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6 text-center mb-10">
               <p className="text-gray-800 font-bold mb-1">Get fresh {cat.name.toLowerCase()} picks every Thursday.</p>
               <p className="text-gray-500 text-sm mb-4">Free newsletter from locals who actually go out.</p>
-              <Link href="/#subscribe"
+              <a href="/#join"
                 className="inline-block bg-pulse-orange text-white font-black px-7 py-3 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02]">
                 Subscribe Free →
-              </Link>
+              </a>
             </div>
 
             {/* Filter / Related */}
@@ -250,14 +250,14 @@ export default async function TwoLevelPage({ params }: { params: Promise<Params>
             <p className="text-gray-400 text-base mb-8">
               2,317 Tampa locals get the best picks delivered weekly. No spam. No fluff.
             </p>
-            <Link href="/#subscribe"
+            <a href="/#join"
               className="inline-block bg-pulse-orange text-white font-black px-8 py-4 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02] shadow-lg">
               Get the Free Newsletter →
-            </Link>
+            </a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center">
           <Link href={isNeighCat ? `/tampa/${hood!.slug}` : `/tampa/${cat.slug}`}
             className="text-gray-400 hover:text-gray-700 text-sm transition-colors">
             {isNeighCat ? `← ${hood!.name}` : `← ${cat.name}`}

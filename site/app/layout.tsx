@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { Inter, Montserrat, Playfair_Display, Kaushan_Script } from "next/font/google";
+import { Barlow, Barlow_Condensed, Michroma, Playfair_Display, Kaushan_Script } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import SiteChrome from "@/components/SiteChrome";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-heading", weight: ["700", "800", "900"], display: "swap" });
+// Same three fonts as the homepage design: Barlow (text), Barlow Condensed (headlines), Michroma (labels).
+const barlow = Barlow({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700"], display: "swap" });
+const barlowCondensed = Barlow_Condensed({ subsets: ["latin"], variable: "--font-heading", weight: ["700", "800"], display: "swap" });
+const michroma = Michroma({ subsets: ["latin"], variable: "--font-label", weight: "400", display: "swap" });
 // All White R&B Night — flyer display fonts (elegant serif + gold brush script)
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-display", weight: ["700", "800", "900"], display: "swap" });
 const kaushan = Kaushan_Script({ subsets: ["latin"], variable: "--font-script", weight: "400", display: "swap" });
 
 export const metadata: Metadata = {
   title: "mytampapulse — Tampa's Weekly Insider Guide",
-  description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free newsletter every Thursday. Follow @mytampapulse.",
+  description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free newsletter every Thursday. Follow @thetampapulse.",
   keywords: ["Tampa", "Tampa Bay", "events", "nightlife", "hidden gems", "things to do", "Tampa newsletter", "mytampapulse"],
   openGraph: {
     title: "mytampapulse — Tampa's Weekly Insider Guide",
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${montserrat.variable} ${playfair.variable} ${kaushan.variable}`}>
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable} ${michroma.variable} ${playfair.variable} ${kaushan.variable}`}>
       <head>
         <Script id="fb-pixel" strategy="afterInteractive">
           {`
@@ -49,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         </noscript>
       </head>
-      <body className="antialiased bg-[#FFFBF7]">
+      <body className="antialiased bg-white">
         <SiteChrome>{children}</SiteChrome>
       </body>
     </html>

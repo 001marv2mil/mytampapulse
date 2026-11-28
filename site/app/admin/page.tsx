@@ -1,5 +1,6 @@
 "use client";
 
+import PulseLogo from "@/components/PulseLogo";
 import { useEffect, useState } from "react";
 
 interface Stats {
@@ -61,9 +62,9 @@ export default function AdminDashboard() {
 
   if (!secret) {
     return (
-      <div style={{ minHeight: "100vh", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ minHeight: "100vh", background: "#0B0A09", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ width: "100%", maxWidth: 360, padding: "0 20px" }}>
-          <p style={{ color: "#fff", fontSize: 22, fontWeight: 900, marginBottom: 6 }}>Tampa <span style={{ color: "#FF5A36" }}>Pulse</span></p>
+          <p style={{ color: "#fff", fontSize: 22, fontWeight: 900, marginBottom: 6 }}><PulseLogo light /></p>
           <p style={{ color: "#555", fontSize: 13, marginBottom: 28 }}>Admin Dashboard</p>
           <input
             type="password"
@@ -75,7 +76,7 @@ export default function AdminDashboard() {
           />
           <button
             onClick={() => { if (inputSecret) { setSecret(inputSecret); fetchStats(inputSecret); }}}
-            style={{ width: "100%", background: "#FF5A36", color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+            style={{ width: "100%", background: "#FB6904", color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
           >
             Enter
           </button>
@@ -87,7 +88,7 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100vh", background: "#0B0A09", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p style={{ color: "#555", fontFamily: "system-ui, sans-serif" }}>Loading...</p>
       </div>
     );
@@ -98,12 +99,12 @@ export default function AdminDashboard() {
   const generatedAt = new Date(stats.generatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0a0a0a", fontFamily: "system-ui, -apple-system, sans-serif", color: "#fff", padding: "40px 24px" }}>
+    <div style={{ minHeight: "100vh", background: "#0B0A09", fontFamily: "system-ui, -apple-system, sans-serif", color: "#fff", padding: "40px 24px" }}>
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
 
         {/* Header */}
         <div style={{ marginBottom: 36 }}>
-          <p style={{ fontSize: 22, fontWeight: 900, margin: "0 0 4px" }}>Tampa <span style={{ color: "#FF5A36" }}>Pulse</span></p>
+          <p style={{ fontSize: 22, fontWeight: 900, margin: "0 0 4px" }}><PulseLogo light /></p>
           <p style={{ fontSize: 12, color: "#444", margin: 0 }}>Updated {generatedAt}</p>
         </div>
 
@@ -126,9 +127,9 @@ export default function AdminDashboard() {
           <div style={{ background: "#111", border: "1px solid #222", borderRadius: 14, padding: "20px 24px", marginBottom: 28 }}>
             <p style={{ fontSize: 11, fontWeight: 700, color: "#444", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 16px" }}>Top Referrers</p>
             {stats.referrals.top.map((r, i) => (
-              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < stats.referrals.top.length - 1 ? "1px solid #1a1a1a" : "none" }}>
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < stats.referrals.top.length - 1 ? "1px solid #222" : "none" }}>
                 <p style={{ fontSize: 13, color: "#aaa", margin: 0 }}>{r.email}</p>
-                <p style={{ fontSize: 16, fontWeight: 800, color: "#FF5A36", margin: 0 }}>{r.count} refs</p>
+                <p style={{ fontSize: 16, fontWeight: 800, color: "#FB6904", margin: 0 }}>{r.count} refs</p>
               </div>
             ))}
           </div>
@@ -147,7 +148,7 @@ export default function AdminDashboard() {
           <div style={{ background: "#111", border: "1px solid #222", borderRadius: 14, padding: "20px 24px", marginBottom: 28 }}>
             <p style={{ fontSize: 11, fontWeight: 700, color: "#444", textTransform: "uppercase", letterSpacing: "0.1em", margin: "0 0 16px" }}>Recent Shares</p>
             {stats.shares.recent.slice(0, 10).map((s, i) => (
-              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < Math.min(stats.shares.recent.length, 10) - 1 ? "1px solid #1a1a1a" : "none" }}>
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < Math.min(stats.shares.recent.length, 10) - 1 ? "1px solid #222" : "none" }}>
                 <div>
                   <p style={{ fontSize: 13, color: "#fff", fontWeight: 600, margin: "0 0 2px" }}>{s.share_method}</p>
                   <p style={{ fontSize: 11, color: "#555", margin: 0 }}>{s.share_cta || "—"}</p>

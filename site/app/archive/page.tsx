@@ -9,7 +9,7 @@ export const metadata = {
 export default function ArchivePage() {
   const archiveIssues = getArchiveIssues();
   return (
-    <div className="pt-24 pb-20">
+    <div className="bg-[#0B0A09] pt-12 pb-20">
       {/* Header */}
       <div className="max-w-7xl mx-auto px-6 mb-16">
         <span className="text-pulse-orange text-xs font-semibold tracking-[0.3em] uppercase mb-4 block">

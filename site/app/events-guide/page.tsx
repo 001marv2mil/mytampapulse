@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import PulseLogo from "@/components/PulseLogo";
 import { useState, useEffect } from "react";
 
 export default function EventsGuidePage() {
@@ -41,7 +42,7 @@ export default function EventsGuidePage() {
     <>
       <style jsx global>{`
         nav, footer, header { display: none !important; }
-        body { background: #111111 !important; }
+        body { background: #0B0A09 !important; }
       `}</style>
 
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
@@ -49,15 +50,13 @@ export default function EventsGuidePage() {
 
           {/* Logo */}
           <div className="text-center mb-10">
-            <p className="font-heading text-xl font-black text-white tracking-tight">
-              Tampa <span className="text-[#FF5A36]">Pulse</span>
-            </p>
+            <p><PulseLogo light /></p>
           </div>
 
           {/* Headline */}
           <h1 className="font-heading text-3xl sm:text-4xl font-black text-white leading-tight mb-4 text-center">
             Don&apos;t miss what&apos;s happening<br />
-            <span className="text-[#FF5A36]">in Tampa this weekend.</span>
+            <span className="text-[#FB6904]">in Tampa this weekend.</span>
           </h1>
 
           {/* Sub-headline */}
@@ -83,7 +82,7 @@ export default function EventsGuidePage() {
               ))}
             </ul>
             <div className="mt-4 pt-4 border-t border-white/10">
-              <p className="text-[#FF5A36] text-xs font-semibold">
+              <p className="text-[#FB6904] text-xs font-semibold">
                 Free PDF · Instant download · Updated for May-July 2026
               </p>
             </div>
@@ -98,12 +97,12 @@ export default function EventsGuidePage() {
               placeholder="your@email.com"
               required
               autoComplete="email"
-              className="w-full bg-white/5 border border-white/10 rounded-full px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FF5A36]/50 transition-all text-sm"
+              className="w-full bg-white/5 border border-white/10 rounded-[14px] px-5 py-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#FB6904]/50 transition-all text-sm"
             />
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FF5A36] hover:bg-[#e5502f] disabled:opacity-60 text-white font-black py-4 rounded-full transition-all text-sm tracking-wide"
+              className="w-full bg-[#FB6904] hover:bg-[#D95500] disabled:opacity-60 text-white font-black py-4 rounded-[14px] transition-all text-sm tracking-wide"
             >
               {loading ? "Sending your guide…" : "Get the guide free →"}
             </button>

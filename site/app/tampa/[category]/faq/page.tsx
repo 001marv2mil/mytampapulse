@@ -160,8 +160,8 @@ export default async function DynamicFaqPage({ params }: { params: Promise<{ cat
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="min-h-screen bg-[#FFFBF7]">
-        <section className="pt-32 pb-16 px-6" style={{ background: "linear-gradient(170deg, #FFF0E8 0%, #FFFBF7 60%)" }}>
+      <div className="min-h-screen bg-[#FFFFFF]">
+        <section className="pt-14 pb-16 px-6" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #FFF3EA 100%)" }}>
           <div className="max-w-3xl mx-auto">
             <Link href={backHref} className="text-pulse-orange text-xs font-bold tracking-wider uppercase hover:opacity-70 transition-opacity mb-6 inline-block">
               {backLabel}
@@ -199,21 +199,21 @@ export default async function DynamicFaqPage({ params }: { params: Promise<{ cat
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">
               {isHood ? `Never Miss ${displayName} Picks` : `Never Miss Tampa ${displayName}`}
             </h2>
-            <p className="text-white/80 text-base mb-8">
+            <p className="text-white text-base mb-8">
               {isHood
                 ? `Get the best events, food, and nightlife in ${displayName} and all of Tampa Bay every Thursday.`
                 : `Get the best ${displayName.toLowerCase()} picks in Tampa Bay every Thursday morning. Free newsletter from local people.`}
             </p>
-            <Link href="/#subscribe" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">
+            <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">
               Subscribe Free →
-            </Link>
+            </a>
           </div>
         </section>
 
-        <div className="py-8 px-6 bg-[#FFFBF7] border-t border-gray-100 text-center space-x-6">
+        <div className="py-8 px-6 bg-[#FFFFFF] border-t border-gray-100 text-center space-x-6">
           <Link href={backHref} className="text-gray-400 hover:text-gray-700 text-sm transition-colors">{backLabel}</Link>
           <Link href="/faq" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">All FAQs</Link>
-          <Link href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</Link>
+          <a href="/" className="text-gray-400 hover:text-gray-700 text-sm transition-colors">Home</a>
         </div>
       </div>
     </>
