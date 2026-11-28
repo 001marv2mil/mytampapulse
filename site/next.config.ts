@@ -56,10 +56,20 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      // Ticket page is the static site cloned from cyphr10/all-white-rnb
-      { source: "/all-white-party", destination: "/all-white-rnb/index.html" },
-    ];
+    return {
+      // Static pages from Cyphr10's homepage design. They must run before app routes,
+      // because app/page.tsx also answers "/". Delete the "/" line to bring the old homepage back.
+      beforeFiles: [
+        { source: "/", destination: "/home/index.html" },
+        { source: "/shaqs-big-chicken-citrus-park", destination: "/shaqs-big-chicken-citrus-park/index.html" },
+        { source: "/matilde-mexican-steakhouse-tampa-riverwalk", destination: "/matilde-mexican-steakhouse-tampa-riverwalk/index.html" },
+      ],
+      afterFiles: [
+        // Ticket page is the static site cloned from cyphr10/all-white-rnb
+        { source: "/all-white-party", destination: "/all-white-rnb/index.html" },
+      ],
+      fallback: [],
+    };
   },
 };
 
