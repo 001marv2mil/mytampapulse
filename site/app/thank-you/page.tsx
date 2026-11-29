@@ -47,8 +47,8 @@ export default function ThankYouPage() {
 
         {/* Divider */}
         <div className="border-t border-gray-100 pt-7 mb-6">
-          <p className="text-gray-500 text-sm font-semibold mb-1">Your first issue drops Thursday.</p>
-          <p className="text-gray-400 text-sm">Locals&apos; picks, not tourist traps — direct to your inbox every week.</p>
+          <p className="text-gray-500 text-sm font-semibold mb-1">Your first issue is coming soon.</p>
+          <p className="text-gray-400 text-sm">Locals&apos; picks, not tourist traps — a weekly guide, direct to your inbox.</p>
         </div>
 
         {/* Referral nudge */}
@@ -61,12 +61,12 @@ export default function ThankYouPage() {
           <p className="text-xs text-gray-400 mt-2">Your unique referral link is in your welcome email.</p>
         </div>
 
-        {/* Read latest issue */}
+        {/* Newsletter page */}
         <Link
           href="/newsletter"
           className="block w-full text-center bg-gray-900 text-white font-bold text-sm py-3 px-6 rounded-xl transition-all hover:scale-[1.02]"
         >
-          Read the Latest Issue →
+          Visit the Newsletter Page →
         </Link>
       </div>
 
