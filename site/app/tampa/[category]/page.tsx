@@ -141,7 +141,7 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
         <section className="py-16 px-6 bg-pulse-orange">
           <div className="max-w-xl mx-auto text-center">
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">Get {hood.name} in Your Inbox</h2>
-            <p className="text-white text-base mb-8">The best of Tampa Bay every Thursday — events, food, nightlife, hidden gems. Free.</p>
+            <p className="text-white text-base mb-8">The best of Tampa Bay — events, food, nightlife, hidden gems. Coming soon. Free.</p>
             <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</a>
           </div>
         </section>
@@ -195,7 +195,7 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
       <section className="py-16 px-6">
         <div className="max-w-4xl mx-auto">
           {items.length === 0 ? (
-            <p className="text-gray-400 text-center py-12">Check back Thursday — new picks weekly.</p>
+            <p className="text-gray-400 text-center py-12">New picks are coming soon. Each issue covers events, food, nightlife and hidden gems around Tampa Bay.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {items.map((item, i) => (
@@ -222,7 +222,7 @@ export default async function TampaSlugPage({ params }: { params: Promise<{ cate
       <section className="py-16 px-6 bg-pulse-orange">
         <div className="max-w-xl mx-auto text-center">
           <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">Never Miss a Tampa Moment</h2>
-          <p className="text-white text-base mb-8 max-w-md mx-auto">The best of Tampa Bay hits your inbox every Thursday — events, food, nightlife, hidden gems. Free, always.</p>
+          <p className="text-white text-base mb-8 max-w-md mx-auto">The best of Tampa Bay, coming soon to your inbox — events, food, nightlife, hidden gems. Free, always.</p>
           <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">Subscribe Free →</a>
         </div>
       </section>
