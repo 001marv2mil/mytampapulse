@@ -26,7 +26,7 @@ const faqs = [
   {
     question: "What events are happening in Tampa this weekend?",
     answer:
-      "Tampa Bay has events every single weekend — festivals, markets, concerts, sports, outdoor movies, and more. The best way to know what's happening this specific weekend is to subscribe to Tampa Pulse, a free newsletter that drops every Thursday with the week's top picks. You can also browse the Tampa Events page on this site for current highlights.",
+      "Tampa Bay has events every single weekend — festivals, markets, concerts, sports, outdoor movies, and more. The best way to know what's happening this specific weekend is to subscribe to Tampa Pulse, a free weekly newsletter with the week's top picks — new issues are coming soon. You can also browse the Tampa Events page on this site.",
   },
   {
     question: "What are the biggest annual events in Tampa Bay?",
@@ -46,7 +46,7 @@ const faqs = [
   {
     question: "What's happening in Ybor City this weekend?",
     answer:
-      "Ybor City is Tampa's historic entertainment district and there's almost always something going on. Friday and Saturday nights the clubs and bars on 7th Avenue come alive. The Cuban Club hosts cultural events, drag shows, and concerts. There's live music at several bars. For specific events this weekend, check the Tampa Pulse newsletter — we cover Ybor regularly. The neighborhood has a unique energy you don't find anywhere else in Florida.",
+      "Ybor City is Tampa's historic entertainment district and there's almost always something going on. Friday and Saturday nights the clubs and bars on 7th Avenue come alive. The Cuban Club hosts cultural events, drag shows, and concerts. There's live music at several bars. The Tampa Pulse newsletter covers Ybor regularly, and new issues are coming soon. The neighborhood has a unique energy you don't find anywhere else in Florida.",
   },
   {
     question: "Are there outdoor events and festivals in Tampa?",
@@ -61,7 +61,7 @@ const faqs = [
   {
     question: "How far in advance should I plan for Tampa events?",
     answer:
-      "For major festivals like Gasparilla or the Gasparilla Music Fest, tickets sell fast — sometimes weeks in advance. For restaurant reservations at busy spots during events, book a few days ahead. For casual things like street festivals, markets, or free events, you can usually just show up. Tampa Pulse sends picks on Thursday for the coming weekend, which gives you a few days to plan — plenty of time for most things. For headliner concerts, grab tickets the moment they go on sale.",
+      "For major festivals like Gasparilla or the Gasparilla Music Fest, tickets sell fast — sometimes weeks in advance. For restaurant reservations at busy spots during events, book a few days ahead. For casual things like street festivals, markets, or free events, you can usually just show up. A few days of notice is plenty of time for most things. For headliner concerts, grab tickets the moment they go on sale.",
   },
 ];
 
@@ -137,7 +137,7 @@ export default function EventsFaqPage() {
               Never Miss a Tampa Event
             </h2>
             <p className="text-white text-base mb-8">
-              Get the best Tampa Bay events every Thursday morning — curated, not scraped.
+              The best Tampa Bay events, coming soon — curated, not scraped.
               Free newsletter from local people.
             </p>
             <a
