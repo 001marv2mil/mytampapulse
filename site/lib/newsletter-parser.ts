@@ -48,7 +48,8 @@ const CANDIDATE_DIRS = [
   path.join(process.cwd(), "content", "newsletters"),
   path.join(process.cwd(), "site", "content", "newsletters"),
   path.join(process.cwd(), ".next", "server", "content", "newsletters"),
-  path.join(process.cwd(), "..", "content", "newsletters"),
+  // No "../content/newsletters" fallback: with no current issues it would
+  // pick up old copies at the repo root and email them to subscribers.
 ];
 
 function resolveNewslettersDir(): string | null {
@@ -399,37 +400,8 @@ export function parseNewsletter(issueNumber: number): ParsedNewsletter | null {
 function getIssueTitleFromData(issueNumber: number): string {
   // Import from the data file to get the title
   // Since this is a server-side function, we read the data file
-  const titles: Record<number, string> = {
-    1:  "The bar nobody's talking about yet (and 6 other things to do this week)",
-    2:  "Tampa went from 82° to 37° in 4 days. Here's what's still worth going to",
-    3:  "It's cold. Tampa is not handling it. Here's where to go anyway",
-    4:  "Gasparilla is coming. Here's how to not be the tourist",
-    5:  "Pirates in puffer jackets. The coldest Gasparilla on record",
-    6:  "Super Bowl week in Tampa. Plus: State Fair things you'll actually want to eat",
-    7:  "Valentine's in Ybor hits different. Here's your plan",
-    8:  "Tattoos, a 5K, and spring training Tampa doing the most this weekend",
-    9:  "Barry Manilow's last tour, IndyCar on the streets, and art you can actually afford",
-    10: "Strawberry season is here. Plus: spring training and why you should go",
-    11: "St. Patrick's week in Tampa is unhinged. Here's the full breakdown",
-    12: "March Madness is in Tampa. Here's what else is happening this week",
-    13: "They're attempting a 370-foot Cuban sandwich. This is real life",
-    14: "Billy Strings sold out the arena. Here's what else is happening",
-    15: "Donovan Frankenreiter's at Zodiac Live. Here's what else Tampa's got this week",
-    16: "Tampa Tarpons, Lightning vs Rangers, and the rest of the week worth showing up for",
-    17: "BTS takes Raymond James for THREE nights. Here's the rest of your week",
-    18: "Rock the Park is back. Here's the rest of your May 1st week",
-    19: "WWE Backlash, Kid Cudi, and a taco spot making tortillas the right way",
-    21: "Free crawfish, a 17,000 sqft supper club, and your Memorial Day weekend plan",
-    22: "Memorial Day's done. Now Tampa actually gets loud.",
-    23: "England at Raymond James. Cliff divers in St. Pete. Tampa's June is not playing around.",
-    24: "Juneteenth in Tampa. A food truck worth chasing and a restaurant everyone's about to discover.",
-    25: "The Tampa you haven't found yet. Summer Solstice edition.",
-    26: "14 Tampa chefs in one room tonight. Here's the rest of your week.",
-    27: "All White R&B Rooftop tickets are live. July 25 at the Hyatt. Here's your week.",
-    28: "All White R&B Rooftop takes over downtown Tampa July 25. Here's your week.",
-    29: "The World Cup Final comes to Tampa this Sunday. Here's your week.",
-    30: "Daniel Caesar tonight, three Rays hat giveaways, and free ice cream Sunday.",
-  };
+  // The old issues were removed; their headlines must not stick to a reused number.
+  const titles: Record<number, string> = {};
   return titles[issueNumber] || `Issue #${issueNumber}`;
 }
 
