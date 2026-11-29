@@ -19,7 +19,9 @@ export default function ArchivePage() {
           Archive
         </h1>
         <p className="text-white/40 text-lg max-w-xl">
-          Missed a week? We&apos;ve got you. Browse every issue of Tampa Pulse.
+          {archiveIssues.length === 0
+            ? <>A fresh start. The next issue lands here soon.</>
+            : <>Missed a week? We&apos;ve got you. Browse every issue of Tampa Pulse.</>}
         </p>
       </div>
 
