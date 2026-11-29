@@ -27,7 +27,7 @@ const faqs = [
   {
     question: "What's happening in Tampa this weekend?",
     answer:
-      "Tampa Bay has something going on every single weekend. From outdoor festivals at Curtis Hixon Park to live music in Ybor City, rooftop bar nights in SoHo, and art markets in St. Pete, there's always a reason to get out. Tampa Pulse curates the best picks every Thursday — subscribe free to get them straight to your inbox. You can also browse our Tampa Events page for what's happening right now.",
+      "Tampa Bay has something going on every single weekend. From outdoor festivals at Curtis Hixon Park to live music in Ybor City, rooftop bar nights in SoHo, and art markets in St. Pete, there's always a reason to get out. Tampa Pulse curates the best weekly picks — subscribe free to get them in your inbox; new issues are coming soon. You can also browse our Tampa Events page.",
   },
   {
     question: "Where are the best restaurants in Tampa?",
@@ -42,12 +42,12 @@ const faqs = [
   {
     question: "How do I find Tampa events this week?",
     answer:
-      "The easiest way is to subscribe to Tampa Pulse — free newsletter every Thursday with the best events of the week, curated by locals. We also have a Tampa Events page updated weekly. For specific venues, Armature Works, Gasparilla Music Fest, and the Straz Center have their own event calendars. Creative Loafing Tampa also tracks local happenings.",
+      "The easiest way is to subscribe to Tampa Pulse — free weekly newsletter with the best events of the week, curated by locals, with new issues coming soon. We also have a Tampa Events page. For specific venues, Armature Works, Gasparilla Music Fest, and the Straz Center have their own event calendars. Creative Loafing Tampa also tracks local happenings.",
   },
   {
     question: "What is Tampa Pulse?",
     answer:
-      "Tampa Pulse is a free weekly newsletter for Tampa Bay locals. Every Thursday, we send out the best events, hidden gem restaurants, live music picks, and things to do that week — no fluff, no sponsored lists, just real curated picks from people who actually live here. We cover events, food, nightlife, arts, and the lowkey spots most people haven't found yet.",
+      "Tampa Pulse is a free weekly newsletter for Tampa Bay locals. Each weekly issue covers the best events, hidden gem restaurants, live music picks, and things to do — no fluff, no sponsored lists, just real curated picks from people who actually live here. We cover events, food, nightlife, arts, and the lowkey spots most people haven't found yet. New issues are coming soon.",
   },
   {
     question: "What's the best neighborhood to go out in Tampa?",
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: "How do I subscribe to Tampa Pulse?",
     answer:
-      "Tampa Pulse is completely free. Just enter your email on the homepage at mytampapulse.com and you'll get the next issue straight to your inbox on Thursday morning. No spam, no reselling your data — just Tampa's best weekly picks. Thousands of locals already get it every week.",
+      "Tampa Pulse is completely free. Just enter your email on the homepage at mytampapulse.com and you'll get the next issue straight to your inbox — it's coming soon. No spam, no reselling your data — just Tampa's best weekly picks. Thousands of locals are already signed up.",
   },
 ];
 
@@ -176,8 +176,8 @@ export default function FaqPage() {
               Get Tampa Delivered Weekly
             </h2>
             <p className="text-white text-base mb-8 max-w-md mx-auto">
-              Stop Googling. Subscribe to Tampa Pulse and get the best events, food, and
-              things to do every Thursday. Free.
+              Stop Googling. Subscribe to Tampa Pulse — the best events, food, and
+              things to do are coming soon to your inbox. Free.
             </p>
             <a
               href="/"
