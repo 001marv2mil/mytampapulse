@@ -61,7 +61,7 @@ function getNeighborhoodFAQs(hoodName: string, hoodSlug: string) {
     },
     {
       question: `What are things to do in ${hoodName} this weekend?`,
-      answer: `Things to do in ${hoodName} this weekend depend on the season and what's on the local calendar. The Tampa Pulse newsletter drops every Thursday with the best weekend picks across all Tampa neighborhoods including ${hoodName}. Subscribe free to never miss what's happening.`,
+      answer: `Things to do in ${hoodName} this weekend depend on the season and what's on the local calendar. The weekly Tampa Pulse newsletter covers weekend picks across all Tampa neighborhoods including ${hoodName}, and new issues are coming soon. Subscribe free to never miss what's happening.`,
     },
     {
       question: `Where should I park in ${hoodName}?`,
@@ -73,7 +73,7 @@ function getNeighborhoodFAQs(hoodName: string, hoodSlug: string) {
     },
     {
       question: `What events are happening in ${hoodName}?`,
-      answer: `Events in ${hoodName} include neighborhood festivals, pop-ups, markets, and venue-specific programming throughout the year. The best way to know what's happening specifically in ${hoodName} this week is to subscribe to Tampa Pulse — we flag neighborhood-specific events in every Thursday issue.`,
+      answer: `Events in ${hoodName} include neighborhood festivals, pop-ups, markets, and venue-specific programming throughout the year. The best way to know what's happening specifically in ${hoodName} this week is to subscribe to Tampa Pulse — we flag neighborhood-specific events in the weekly newsletter, coming soon.`,
     },
     {
       question: `Is ${hoodName} walkable?`,
@@ -95,7 +95,7 @@ function getCategoryFAQs(catName: string, catSlug: string) {
   return [
     {
       question: `What's the best ${catLower} in Tampa right now?`,
-      answer: `Tampa Bay's ${catLower} scene is always moving. The best source for what's actually worth your time right now — not recycled lists — is the Tampa Pulse newsletter, which drops every Thursday with fresh local picks. We cover ${catLower} from a local perspective, not a tourist one.`,
+      answer: `Tampa Bay's ${catLower} scene is always moving. For picks that are actually worth your time, not recycled lists, subscribe to the weekly Tampa Pulse newsletter. New issues are coming soon. We cover ${catLower} from a local perspective, not a tourist one.`,
     },
     {
       question: `Where do locals go for ${catLower} in Tampa?`,
@@ -119,7 +119,7 @@ function getCategoryFAQs(catName: string, catSlug: string) {
     },
     {
       question: `What's coming up for ${catLower} in Tampa this month?`,
-      answer: `The best way to know what's coming up for ${catLower} in Tampa is the Thursday Tampa Pulse newsletter — we compile the best upcoming ${catLower} picks each week. Subscribe free and you'll never wonder what's happening this weekend again.`,
+      answer: `The best way to know what's coming up for ${catLower} in Tampa is the weekly Tampa Pulse newsletter, coming soon — we compile the best upcoming ${catLower} picks. Subscribe free and you'll never wonder what's happening this weekend again.`,
     },
     {
       question: `Are there free ${catLower} options in Tampa?`,
@@ -201,8 +201,8 @@ export default async function DynamicFaqPage({ params }: { params: Promise<{ cat
             </h2>
             <p className="text-white text-base mb-8">
               {isHood
-                ? `Get the best events, food, and nightlife in ${displayName} and all of Tampa Bay every Thursday.`
-                : `Get the best ${displayName.toLowerCase()} picks in Tampa Bay every Thursday morning. Free newsletter from local people.`}
+                ? `Get the best events, food, and nightlife in ${displayName} and all of Tampa Bay, coming soon.`
+                : `The best ${displayName.toLowerCase()} picks in Tampa Bay are coming soon. Free newsletter from local people.`}
             </p>
             <a href="/#join" className="inline-block bg-white text-pulse-orange font-black px-8 py-4 rounded-xl text-sm hover:bg-gray-50 transition-all hover:scale-[1.02] shadow-lg">
               Subscribe Free →
