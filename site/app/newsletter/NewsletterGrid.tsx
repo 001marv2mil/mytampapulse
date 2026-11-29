@@ -56,7 +56,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
           <p className="text-gray-500 text-base max-w-lg">
             {issues.length === 0
               ? <>A fresh start. The next issue lands here soon.</>
-              : <>{issues.length}{" "}{issues.length === 1 ? "issue" : "issues"} and counting. Tampa&apos;s best weekly picks, every Thursday.</>}
+              : <>{issues.length}{" "}{issues.length === 1 ? "issue" : "issues"} and counting. Tampa&apos;s best weekly picks.</>}
           </p>
         </motion.div>
 
@@ -129,7 +129,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
           <p className="text-gray-400 text-sm mb-4">Not subscribed yet?</p>
           <a href="/#join">
             <button className="bg-pulse-orange hover:bg-pulse-orange-hover text-white font-bold px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-orange-200 text-sm">
-              Get it free every Thursday →
+              Get on the free list →
             </button>
           </a>
         </motion.div>

@@ -3,7 +3,7 @@ import NewsletterGrid from "./NewsletterGrid";
 
 export const metadata = {
   title: "Newsletter | Tampa Pulse",
-  description: "Every issue of Tampa Pulse. Tampa's best weekly picks, events, and hidden gems delivered every Thursday.",
+  description: "The Tampa Pulse newsletter. Tampa's best weekly picks, events, and hidden gems. New issues coming soon.",
 };
 
 export default function NewsletterDashboard() {
