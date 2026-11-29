@@ -16,12 +16,12 @@ const emails: Record<string, { subject: string; html: string }> = {
         </div>
         <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 16px;">Welcome to the Pulse.</h1>
         <p style="font-size: 15px; line-height: 1.7; color: #444;">
-          Every Thursday — Tampa's best events, food drops, hidden gems, and weekend plans. Free, direct to your inbox.
+          Coming soon — Tampa's best weekly events, food drops, hidden gems, and weekend plans. Free, direct to your inbox.
         </p>
         <div style="background: #FFF5F0; border-radius: 12px; padding: 24px; margin: 28px 0;">
-          <p style="font-size: 14px; font-weight: 700; color: #FF5A36; margin: 0 0 8px;">While you wait for Thursday...</p>
+          <p style="font-size: 14px; font-weight: 700; color: #FF5A36; margin: 0 0 8px;">While you wait...</p>
           <a href="${siteUrl}/newsletter" style="display: inline-block; background: #FF5A36; color: white; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 8px; text-decoration: none; margin-top: 4px;">
-            Read the Latest Issue →
+            Visit the Newsletter Page →
           </a>
         </div>
         <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 24px 0;">
@@ -32,7 +32,7 @@ const emails: Record<string, { subject: string; html: string }> = {
           <p style="font-size: 13px; color: #444; margin: 0 0 12px;">10+ referrals — $100 gift card &amp; iPad giveaway</p>
           <p style="font-size: 13px; font-weight: 600; color: #FF5A36; margin: 0;">Your link: <a href="${referralLink}" style="color: #FF5A36;">${referralLink}</a></p>
         </div>
-        <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you Thursday.</p>
+        <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you soon.</p>
         <p style="font-size: 15px; font-weight: 700; color: #1a1a1a; margin-top: 4px;">— Marv</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #999; text-align: center;">
