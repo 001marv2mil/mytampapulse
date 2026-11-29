@@ -3,7 +3,7 @@ import { getArchiveIssues } from "@/lib/newsletter-parser";
 
 export const metadata = {
   title: "Archive | Tampa Pulse",
-  description: "Browse past issues of Tampa Pulse. Every week's best events, nightlife, and hidden gems in Tampa.",
+  description: "The Tampa Pulse archive. Weekly picks for events, nightlife, and hidden gems in Tampa. New issues coming soon.",
 };
 
 export default function ArchivePage() {
