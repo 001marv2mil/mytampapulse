@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
                 <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 20px;">
                   ${isEventSignup
                     ? `Good to have you back. You're on the list for <strong>${eventDisplayName}</strong> — we'll hit you first when it drops.`
-                    : `Good to have you back. You're back on Tampa Pulse — every Thursday, Tampa's best events, food, and moves, straight to your inbox.`
+                    : `Good to have you back. You're back on Tampa Pulse — Tampa's best events, food, and moves, straight to your inbox. The next issue is coming soon.`
                   }
                 </p>
                 ${giftsBlock(siteUrl)}
@@ -199,7 +199,7 @@ export async function POST(req: NextRequest) {
                   No action needed.
                 </p>
                 <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 28px;">
-                  In the meantime, keep an eye on your Thursday newsletter — that's where the real stuff lives.
+                  In the meantime, our next newsletter is coming soon — that's where the real stuff lives.
                 </p>
                 ${giftsBlock(siteUrl)}
                 <div style="border: 1px solid #eee; border-radius: 12px; padding: 20px; margin: 24px 0;">
@@ -311,7 +311,7 @@ export async function POST(req: NextRequest) {
 
                 <div style="background: #0B0A09; border-radius: 12px; padding: 20px; margin: 0 0 28px; text-align: center;">
                   <p style="font-size: 13px; font-weight: 700; color: #fff; margin: 0 0 6px;">Follow us on Instagram for daily updates</p>
-                  <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait until Thursday.</p>
+                  <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait for the next issue.</p>
                   <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FB6904; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
                 </div>
 
@@ -356,7 +356,7 @@ export async function POST(req: NextRequest) {
 
                 <div style="background: #0B0A09; border-radius: 12px; padding: 20px; margin: 28px 0 0; text-align: center;">
                   <p style="font-size: 13px; font-weight: 700; color: #fff; margin: 0 0 6px;">Follow us on Instagram for daily updates</p>
-                  <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait until Thursday.</p>
+                  <p style="font-size: 12px; color: #999; margin: 0 0 12px;">We post 3x/day the stuff that can't wait for the next issue.</p>
                   <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #FB6904; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">@thetampapulse</a>
                 </div>
 
@@ -398,7 +398,7 @@ export async function POST(req: NextRequest) {
           ${giftsBlock(siteUrl)}
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 8px;">
-            I also send a weekly newsletter every Thursday Tampa's best spots, what's opening, and what's worth your time. You're already on it.
+            I also send a weekly newsletter with Tampa's best spots, what's opening, and what's worth your time. You're already on it, and the next issue is coming soon.
           </p>
 
           ${latestIssue ? `<div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 16px 0; text-align: center;">
@@ -421,7 +421,7 @@ export async function POST(req: NextRequest) {
           <div style="background: linear-gradient(135deg, #405DE6, #833AB4, #E1306C, #F77737); border-radius: 12px; padding: 3px; margin: 0 0 28px;">
             <div style="background: #ffffff; border-radius: 10px; padding: 20px; text-align: center;">
               <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">Daily Tampa drops between newsletters</p>
-              <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local moves stuff that can't wait until Thursday.</p>
+              <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local moves stuff that can't wait for the next issue.</p>
               <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
                 Follow @thetampapulse →
               </a>
@@ -446,13 +446,13 @@ export async function POST(req: NextRequest) {
           <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">Welcome to the Pulse. 🎉</h1>
 
           <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 24px;">
-            You're in. Every Thursday I send Tampa's best events, food drops, hidden gems, and weekend plans direct to your inbox, free. To start you off, here are three guides on me.
+            You're in. My weekly newsletter brings Tampa's best events, food drops, hidden gems, and weekend plans direct to your inbox, free. The next issue is coming soon. To start you off, here are three guides on me.
           </p>
 
           ${giftsBlock(siteUrl)}
 
           ${latestIssue ? `<div style="background: #F7F8FA; border-radius: 12px; padding: 20px; margin: 0 0 24px; text-align: center;">
-            <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 10px;">While you wait for Thursday's issue...</p>
+            <p style="font-size: 13px; font-weight: 700; color: #0B0A09; margin: 0 0 10px;">The next issue is coming soon. While you wait...</p>
             <a href="${latestIssueUrl}" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
               Read the Latest Issue →
             </a>
@@ -470,14 +470,14 @@ export async function POST(req: NextRequest) {
           <div style="background: linear-gradient(135deg, #405DE6, #833AB4, #E1306C, #F77737); border-radius: 12px; padding: 3px; margin: 0 0 28px;">
             <div style="background: #ffffff; border-radius: 10px; padding: 20px; text-align: center;">
               <p style="font-size: 14px; font-weight: 700; color: #0B0A09; margin: 0 0 6px;">Daily Tampa updates between newsletters</p>
-              <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local news the stuff that can't wait until Thursday.</p>
+              <p style="font-size: 13px; color: #666; margin: 0 0 14px;">New openings, events, and local news the stuff that can't wait for the next issue.</p>
               <a href="https://instagram.com/thetampapulse" style="display: inline-block; background: #0B0A09; color: white; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 8px; text-decoration: none;">
                 Follow @thetampapulse →
               </a>
             </div>
           </div>
 
-          <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you Thursday.</p>
+          <p style="font-size: 15px; line-height: 1.7; color: #444; margin-bottom: 0;">See you soon.</p>
           <p style="font-size: 15px; font-weight: 700; color: #0B0A09; margin-top: 4px;"> Marv</p>
 
           <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
