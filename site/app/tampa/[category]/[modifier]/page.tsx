@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     const cat = getCategory(category)!;
     const mod = getModifier(modifier)!;
     const title = `${cat.name} ${mod.name} in Tampa Bay | Tampa Pulse`;
-    const description = `Find the best ${cat.name.toLowerCase()} ${mod.name.toLowerCase()} in Tampa Bay. Local picks updated every Thursday by Tampa Pulse.`;
+    const description = `Find the best ${cat.name.toLowerCase()} ${mod.name.toLowerCase()} in Tampa Bay. Local picks, updated weekly by Tampa Pulse.`;
     return { title, description, openGraph: { title, description, type: "website", siteName: "Tampa Pulse" } };
   }
 
@@ -181,14 +181,14 @@ export default async function TwoLevelPage({ params }: { params: Promise<Params>
             ) : (
               <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center mb-8">
                 <div className="text-3xl mb-3">{cat.emoji}</div>
-                <p className="text-gray-700 font-semibold mb-1">More picks dropping every Thursday.</p>
+                <p className="text-gray-700 font-semibold mb-1">More picks coming soon.</p>
                 <p className="text-gray-500 text-sm">Subscribe and get the best {cat.name.toLowerCase()} picks delivered free.</p>
               </div>
             )}
 
             {/* Newsletter inline CTA */}
             <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6 text-center mb-10">
-              <p className="text-gray-800 font-bold mb-1">Get fresh {cat.name.toLowerCase()} picks every Thursday.</p>
+              <p className="text-gray-800 font-bold mb-1">Fresh {cat.name.toLowerCase()} picks are coming soon.</p>
               <p className="text-gray-500 text-sm mb-4">Free newsletter from locals who actually go out.</p>
               <a href="/#join"
                 className="inline-block bg-pulse-orange text-white font-black px-7 py-3 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02]">
@@ -245,10 +245,10 @@ export default async function TwoLevelPage({ params }: { params: Promise<Params>
         <section className="py-16 px-6 bg-gray-900">
           <div className="max-w-xl mx-auto text-center">
             <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-4">
-              Tampa&apos;s insider guide. Free, every Thursday.
+              Tampa&apos;s insider guide. Free, coming soon.
             </h2>
             <p className="text-gray-400 text-base mb-8">
-              2,317 Tampa locals get the best picks delivered weekly. No spam. No fluff.
+              2,317 Tampa locals are on the list for the best picks. No spam. No fluff.
             </p>
             <a href="/#join"
               className="inline-block bg-pulse-orange text-white font-black px-8 py-4 rounded-xl text-sm hover:opacity-90 transition-all hover:scale-[1.02] shadow-lg">
