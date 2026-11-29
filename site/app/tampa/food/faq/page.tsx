@@ -28,7 +28,7 @@ const faqs = [
   {
     question: "What are the best restaurants in Tampa?",
     answer:
-      "Tampa has genuinely excellent dining. For upscale, Bern's Steak House is a Tampa institution that's been operating since 1956. The Landon in SoHo is a newer fine dining standout from a Hell's Kitchen chef. For casual, Taco Bus is a Tampa original. La Segunda is the legendary Cuban bakery. Willa's in West Tampa is pushing the food scene forward. Armature Works on the Riverwalk has over a dozen vendors in a beautiful building. Tampa Pulse highlights new and underrated spots in every weekly newsletter — the ones that don't have PR teams yet.",
+      "Tampa has genuinely excellent dining. For upscale, Bern's Steak House is a Tampa institution that's been operating since 1956. For casual, Taco Bus is a Tampa original. La Segunda is the legendary Cuban bakery. Willa's in West Tampa is pushing the food scene forward. Armature Works on the Riverwalk has over a dozen vendors in a beautiful building. Tampa Pulse highlights new and underrated spots in every weekly newsletter — the ones that don't have PR teams yet.",
   },
   {
     question: "What neighborhood has the best food in Tampa?",
@@ -38,7 +38,7 @@ const faqs = [
   {
     question: "Where are the best hidden gem restaurants in Tampa?",
     answer:
-      "Tampa Pulse specializes in these. Some current favorites: Kunafa King in Temple Terrace for Middle Eastern desserts. Deviant Libation in Ybor for $5 Sunday shows and cocktails. Madame Fortune in Ybor for a moody date night nobody knows about. Smith's Provisions at Sparkman Wharf for a roadside burger by the water. Tampa Food Truck Central on E. Broadway — five vendors including Colombian-Venezuelan fusion from Sancocho y Lena. Subscribe to the newsletter and we'll send you a new hidden gem every single week.",
+      "Tampa Pulse specializes in these. Some favorites: Kunafa King in Temple Terrace for Middle Eastern desserts. Deviant Libation in Ybor for $5 Sunday shows and cocktails. Madame Fortune in Ybor for a moody date night nobody knows about. Subscribe to the newsletter — new hidden gems are coming soon.",
   },
   {
     question: "What's the best Cuban food in Tampa?",
@@ -48,12 +48,12 @@ const faqs = [
   {
     question: "Are there good food trucks in Tampa?",
     answer:
-      "Yes. Tampa has an active food truck scene. Tampa Food Truck Central on E. Broadway is a permanent park with multiple vendors. Sparkman Wharf rotates food trucks along the waterfront. The Saturday Morning Market in St. Pete regularly features food trucks. Various events around Tampa bring in food trucks — Curtis Hixon events, festivals, and the Riverwalk. Tampa Pulse calls out notable food truck openings and events in the weekly newsletter.",
+      "Yes. Tampa has an active food truck scene. Sparkman Wharf rotates food trucks along the waterfront. The Saturday Morning Market in St. Pete regularly features food trucks. Various events around Tampa bring in food trucks — Curtis Hixon events, festivals, and the Riverwalk. Tampa Pulse calls out notable food truck openings and events in the weekly newsletter.",
   },
   {
     question: "What new restaurants have opened in Tampa recently?",
     answer:
-      "Tampa's restaurant scene moves fast. Some notable recent openings: The Landon at 717 S Howard from Hell's Kitchen chef Robert Hesse. Oro at Rome Collective doing Spanish wood-fired paella and tapas. SoDough Square in St. Pete for Detroit-style pizza. Central Park St. Pete is an upcoming five-story food hall with nine dining concepts and four bars. Tampa Pulse tracks new openings every week — if something opens that's worth going to, we'll tell you about it Thursday before anyone else does.",
+      "Tampa's restaurant scene moves fast. Tampa Pulse tracks new openings, and each issue covers the new spots worth going to. New issues are coming soon.",
   },
   {
     question: "Where should I eat in Tampa if I'm a first-time visitor?",
@@ -141,7 +141,7 @@ export default function FoodFaqPage() {
             </h2>
             <p className="text-white text-base mb-8">
               Tampa Pulse covers new restaurant openings and under-the-radar food spots
-              every Thursday. Free newsletter from people who actually eat here.
+              in a weekly newsletter, coming soon. Free, from people who actually eat here.
             </p>
             <a
               href="/"
