@@ -12,7 +12,7 @@ const freeFeatures = [
 
 const plusFeatures = [
   "Everything in Free",
-  "Early access (get it Tuesday, not Thursday)",
+  "Early access (get it before everyone else)",
   "VIP venue perks (skip lines, free drinks)",
   "Exclusive invite-only events",
   "Members-only group chat",
