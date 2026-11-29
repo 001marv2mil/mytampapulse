@@ -126,10 +126,10 @@ export default function HiddenGemsPage() {
         {/* Footer CTA */}
         <div className="mt-16 text-center bg-gray-900 rounded-3xl p-10">
           <p className="text-white font-heading font-bold text-xl mb-2">
-            Want next week&apos;s hidden gem before everyone else?
+            Want the next hidden gem before everyone else?
           </p>
           <p className="text-white/50 text-sm mb-6">
-            It drops every Thursday in Tampa Pulse. Free.
+            It&apos;s coming soon in Tampa Pulse. Free.
           </p>
           <a
             href="/"
