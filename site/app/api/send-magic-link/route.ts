@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mytampapulse.com";
     const latestIssue = getLatestIssueNumber();
-    const magicLink = `${siteUrl}/api/auth/sub?token=${subscriber.unsubscribe_token}&to=/newsletter/${latestIssue}`;
+    const magicLink = `${siteUrl}/api/auth/sub?token=${subscriber.unsubscribe_token}&to=${latestIssue ? `/newsletter/${latestIssue}` : "/newsletter"}`;
 
     // Resend reports failures in the result rather than throwing.
     const { error: sendError } = await resend.emails.send({
