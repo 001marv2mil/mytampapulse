@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 
 const PERKS = [
-  { icon: "⚡", text: "Early access every Tuesday — before the Thursday drop" },
+  { icon: "⚡", text: "Early access — before everyone else gets it" },
   { icon: "🎟️", text: "VIP perks at partner venues — skip lines, free drinks" },
   { icon: "🔒", text: "Exclusive invite-only events, members only" },
   { icon: "💬", text: "Members-only group chat with the Pulse community" },
@@ -75,7 +75,7 @@ export default function PulsePlusTeaser() {
               {[
                 ["Weekly newsletter", true, true],
                 ["Events & hidden gems", true, true],
-                ["Early Tuesday access", false, true],
+                ["Early access", false, true],
                 ["VIP venue perks", false, true],
                 ["Exclusive events", false, true],
                 ["Members group chat", false, true],

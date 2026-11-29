@@ -292,7 +292,7 @@ export default function ReferralSection({ subscriberId, issueNumber }: ReferralS
           <div className="border-t border-white/10 pt-8">
             <div className="text-center mb-6">
               <p className="text-white text-sm font-semibold mb-1">Want daily Tampa updates?</p>
-              <p className="text-gray-500 text-xs">We post 3x/day on Instagram the stuff that can&apos;t wait until Thursday.</p>
+              <p className="text-gray-500 text-xs">We post 3x/day on Instagram the stuff that can&apos;t wait.</p>
             </div>
             <div className="flex justify-center">
               <a

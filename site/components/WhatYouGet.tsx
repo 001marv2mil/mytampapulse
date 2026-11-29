@@ -44,7 +44,7 @@ export default function WhatYouGet() {
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
           transition={{ duration: 0.5 }} className="mb-12">
-          <p className="text-pulse-orange text-xs font-bold tracking-[0.3em] uppercase mb-3">Every Thursday</p>
+          <p className="text-pulse-orange text-xs font-bold tracking-[0.3em] uppercase mb-3">Every Week</p>
           <h2 className="font-heading text-4xl sm:text-5xl font-black text-gray-900 tracking-tight">
             What&apos;s inside<br />every issue
           </h2>

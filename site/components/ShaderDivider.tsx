@@ -15,7 +15,7 @@ export default function ShaderDivider() {
           transition={{ duration: 0.6 }}
           className="inline-flex items-center gap-3 bg-white border border-orange-200 rounded-full px-6 py-3 shadow-sm shadow-orange-100 mb-8">
           <span className="text-xl">☀️</span>
-          <span className="text-gray-700 text-sm font-semibold">Delivered every Thursday morning</span>
+          <span className="text-gray-700 text-sm font-semibold">A weekly guide, coming soon</span>
           <span className="text-xl">🌴</span>
         </motion.div>
 

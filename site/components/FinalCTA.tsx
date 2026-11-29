@@ -42,14 +42,14 @@ export default function FinalCTA() {
             <div className="bg-white rounded-3xl p-8 shadow-2xl shadow-black/20">
               <div className="text-3xl mb-4">🌴</div>
               <h3 className="font-heading font-black text-gray-900 text-2xl mb-2">Join the Pulse.</h3>
-              <p className="text-gray-500 text-sm mb-6">Free every Thursday. No spam. Cancel anytime.</p>
+              <p className="text-gray-500 text-sm mb-6">Free weekly guide. No spam. Cancel anytime.</p>
 
               {submitted ? (
                 <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-4">
                   <div className="text-4xl mb-3">🎉</div>
                   <p className="text-gray-900 font-bold">You&apos;re officially in.</p>
-                  <p className="text-gray-400 text-sm mt-1">First issue lands this Thursday.</p>
+                  <p className="text-gray-400 text-sm mt-1">Your first issue is coming soon.</p>
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-3">

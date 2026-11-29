@@ -47,7 +47,7 @@ export default function NewsletterCTA() {
           </h2>
 
           <p className="text-white/75 text-base mb-10 max-w-md mx-auto">
-            2,317 Tampa locals get the best picks every Thursday. Join them — it takes 10 seconds.
+            2,317 Tampa locals are on the list. New issues are coming soon. Join them — it takes 10 seconds.
           </p>
 
           {submitted ? (
@@ -56,7 +56,7 @@ export default function NewsletterCTA() {
               <span className="text-2xl">🎉</span>
               <div className="text-left">
                 <p className="text-white font-bold">You&apos;re in!</p>
-                <p className="text-white/70 text-sm">Check your inbox this Thursday.</p>
+                <p className="text-white/70 text-sm">Your first issue is coming soon.</p>
               </div>
             </motion.div>
           ) : (

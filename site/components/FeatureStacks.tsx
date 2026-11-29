@@ -8,7 +8,7 @@ const FEATURES = [
     number: "01",
     title: "Curated Events",
     desc: "We filter out the boring stuff so you don't have to. Every pick in the Pulse is actually worth leaving the house for.",
-    tag: "Every Thursday",
+    tag: "Every Week",
     icon: "🎉",
     accent: "#FF5A36",
   },

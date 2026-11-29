@@ -1,17 +1,16 @@
 ﻿"use client";
 
 import { motion } from "framer-motion";
-import Link from "next/link";
 
 const PICKS = [
-  { icon: "🥪", category: "EVENT", title: "Cuban Sandwich Festival", detail: "Centennial Park · Sun 12PM · Free · 370-ft world record attempt + live salsa" },
-  { icon: "🎨", category: "EVENT", title: "Mainsail Art Festival", detail: "Vinoy Park · Sat-Sun · Free · 250+ juried artists, 51 years running" },
-  { icon: "💎", category: "HIDDEN GEM", title: "Trailer Daddy", detail: "Central Ave, St. Pete · Trailer-park cocktail bar. Sounds weird. Drinks go hard." },
-  { icon: "🎵", category: "NIGHTLIFE", title: "Katt Williams: Golden Age Tour", detail: "Benchmark Arena · Fri 8PM · Tickets from $89" },
-  { icon: "🌅", category: "DATE NIGHT", title: "ZooBrews Adults Night", detail: "Zoo Tampa · Sat 7:30PM · $84 · Unlimited drinks, live music, no kids" },
+  { icon: "🥪", category: "EVENT", title: "Festivals and markets", detail: "What's on around the bay, with the place, time and price" },
+  { icon: "🎨", category: "EVENT", title: "Arts and culture", detail: "Art shows, theater and pop-ups worth leaving the house for" },
+  { icon: "💎", category: "HIDDEN GEM", title: "A hidden gem", detail: "The spots locals know and tourists don't" },
+  { icon: "🎵", category: "NIGHTLIFE", title: "Live music and nightlife", detail: "Who's playing, where to go, and whether it's worth it" },
+  { icon: "🌅", category: "DATE NIGHT", title: "Date night plans", detail: "Ready-made ideas, no research required" },
 ];
 
-export default function SampleIssue({ latestIssueNumber }: { latestIssueNumber?: number }) {
+export default function SampleIssue() {
   return (
     <section className="py-20 px-6 bg-[#FFFBF7]">
       <div className="max-w-5xl mx-auto">
@@ -20,16 +19,16 @@ export default function SampleIssue({ latestIssueNumber }: { latestIssueNumber?:
           {/* Left copy */}
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
             className="lg:sticky lg:top-28">
-            <p className="text-pulse-orange text-xs font-bold tracking-[0.3em] uppercase mb-3">{`Real Issue · #${latestIssueNumber ?? 13}`}</p>
+            <p className="text-pulse-orange text-xs font-bold tracking-[0.3em] uppercase mb-3">Inside Every Issue</p>
             <h2 className="font-heading text-4xl sm:text-5xl font-black text-gray-900 tracking-tight mb-5 leading-tight">
-              This is what lands in your inbox.
+              Here&apos;s what each issue covers.
             </h2>
             <p className="text-gray-500 text-base leading-relaxed mb-8">
               Not a blog. Not a press release. Just the best picks in Tampa, written like a friend who actually lives here.
             </p>
 
             <div className="space-y-3 mb-8">
-              {["Zero filler. Every pick earns its spot.", "Written in plain English, not marketing copy.", "Covers all of Tampa Bay Ybor, SoHo, St. Pete, Seminole Heights.", "Delivered Thursday so you can actually use it this weekend."].map((point) => (
+              {["Zero filler. Every pick earns its spot.", "Written in plain English, not marketing copy.", "Covers all of Tampa Bay Ybor, SoHo, St. Pete, Seminole Heights.", "Built so you can actually use it for your weekend."].map((point) => (
                 <div key={point} className="flex items-start gap-3">
                   <span className="text-green-500 mt-0.5 shrink-0">✓</span>
                   <p className="text-gray-600 text-sm">{point}</p>
@@ -37,11 +36,9 @@ export default function SampleIssue({ latestIssueNumber }: { latestIssueNumber?:
               ))}
             </div>
 
-            <Link href="/newsletter/22">
-              <button className="flex items-center gap-2 text-pulse-orange hover:text-pulse-orange-hover font-bold text-sm border border-orange-200 hover:border-pulse-orange/60 bg-white hover:bg-orange-50 px-5 py-3 rounded-full transition-all duration-200">
-                Read the full issue →
-              </button>
-            </Link>
+            <span className="inline-flex items-center gap-2 text-pulse-orange font-bold text-sm border border-orange-200 bg-white px-5 py-3 rounded-full">
+              New issues coming soon
+            </span>
           </motion.div>
 
           {/* Right picks preview */}
@@ -73,8 +70,8 @@ export default function SampleIssue({ latestIssueNumber }: { latestIssueNumber?:
                 <span className="text-2xl">🍹</span>
                 <div>
                   <span className="text-[10px] font-black bg-teal-50 text-teal-600 px-2 py-0.5 rounded-full">HAPPY HOUR</span>
-                  <p className="text-gray-900 font-bold text-sm mt-1">Hidden rooftop bar, $5 drinks</p>
-                  <p className="text-gray-400 text-xs">SoHo · Thu-Sat 5-8PM · Only subscribers know</p>
+                  <p className="text-gray-900 font-bold text-sm mt-1">Happy hour finds</p>
+                  <p className="text-gray-400 text-xs">Where to go after work · For subscribers</p>
                 </div>
               </div>
             </div>

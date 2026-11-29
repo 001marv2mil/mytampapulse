@@ -21,7 +21,7 @@ export default function CTASection() {
         </h2>
 
         <p className="text-white/40 text-base md:text-lg mb-10 max-w-md mx-auto">
-          Every Thursday. The best events, spots, and hidden gems in Tampa. Delivered.
+          Weekly. The best events, spots, and hidden gems in Tampa. Coming soon.
         </p>
 
         {/* Email signup */}

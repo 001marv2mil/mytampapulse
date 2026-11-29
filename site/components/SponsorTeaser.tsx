@@ -26,7 +26,7 @@ const STATS = [
   { value: "2,317", label: "Subscribers" },
   { value: "47%", label: "Open Rate" },
   { value: "Tampa Bay", label: "Hyper-local" },
-  { value: "Every Thursday", label: "Consistent" },
+  { value: "Weekly", label: "Newsletter" },
 ];
 
 export default function SponsorTeaser() {

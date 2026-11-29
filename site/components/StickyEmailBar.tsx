@@ -52,7 +52,7 @@ export default function StickyEmailBar() {
             {submitted ? (
               <p className="text-center text-sm font-semibold">
                 <span className="text-pulse-orange">You&apos;re in! 🎉 </span>
-                <span className="text-gray-500">See you Thursday.</span>
+                <span className="text-gray-500">First issue coming soon.</span>
               </p>
             ) : (
               <>

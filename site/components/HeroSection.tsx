@@ -7,8 +7,6 @@ import Link from "next/link";
 const CATEGORIES = ["Events", "Food", "Nightlife", "Hidden Gems", "Rooftops", "Brunch", "Live Music", "Date Nights"];
 
 export default function HeroSection({ latestIssue }: { latestIssue?: { number: number; date: string } }) {
-  const issueNum = latestIssue?.number ?? 13;
-  const issueDate = latestIssue?.date ?? "Mar 27, 2026";
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -62,7 +60,7 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
               className="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-7 shadow-sm">
               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <span className="text-gray-600 text-xs font-semibold">{`Issue #${issueNum} is live · ${issueDate}`}</span>
+              <span className="text-gray-600 text-xs font-semibold">{latestIssue ? `Issue #${latestIssue.number} is live · ${latestIssue.date}` : "New issues coming soon"}</span>
             </motion.div>
 
             {/* Headline */}
@@ -76,7 +74,7 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
             {/* Sub */}
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.18 }}
               className="text-gray-500 text-lg leading-relaxed mb-8 max-w-md">
-              Every Thursday we send Tampa&apos;s best events, food drops, hidden gems, and weekend plans — free, direct to your inbox.
+              Our weekly guide to Tampa&apos;s best events, food drops, hidden gems, and weekend plans is coming soon — free, direct to your inbox.
             </motion.p>
 
             {/* Email form — PRIMARY CTA */}
@@ -86,7 +84,7 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
                   <span className="text-2xl">🎉</span>
                   <div>
                     <p className="text-green-700 font-bold text-sm">You&apos;re in!</p>
-                    <p className="text-green-600 text-xs">Check your inbox this Thursday.</p>
+                    <p className="text-green-600 text-xs">Your first issue is coming soon.</p>
                   </div>
                 </div>
               ) : (
@@ -164,21 +162,21 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
                 <div className="bg-pulse-orange px-6 py-4 flex items-center justify-between">
                   <div>
                     <p className="text-white/70 text-xs font-semibold tracking-wider uppercase">mytampapulse</p>
-                    <p className="text-white font-black text-sm mt-0.5">{`Issue #${issueNum} · ${issueDate}`}</p>
+                    <p className="text-white font-black text-sm mt-0.5">Inside every issue</p>
                   </div>
                   <span className="text-2xl">🌴</span>
                 </div>
 
                 {/* Card content */}
                 <div className="p-6 space-y-4">
-                  <p className="text-gray-800 font-bold text-sm leading-snug">This week in Tampa:</p>
+                  <p className="text-gray-800 font-bold text-sm leading-snug">What you&apos;ll find inside:</p>
 
                   {[
-                    { icon: "🥪", text: "Cuban Sandwich Festival — 370-ft world record attempt", tag: "FREE" },
-                    { icon: "🎨", text: "Mainsail Art Festival at Vinoy Park, 250+ artists", tag: "FREE" },
-                    { icon: "💎", text: "Trailer Daddy — the bar everyone's talking about on Central Ave", tag: "NEW" },
-                    { icon: "🎵", text: "Katt Williams at Benchmark Arena Friday night", tag: "PAID" },
-                    { icon: "🌅", text: "ZooBrews adults night — unlimited drinks, live music", tag: "PICK" },
+                    { icon: "🎨", text: "Free events and festivals, flagged so you can spot them", tag: "FREE" },
+                    { icon: "🥪", text: "New restaurant openings and food drops", tag: "NEW" },
+                    { icon: "🎵", text: "Live music, comedy and ticketed nights out", tag: "PAID" },
+                    { icon: "💎", text: "A hidden gem locals know and tourists miss", tag: "PICK" },
+                    { icon: "🌅", text: "Date night ideas and weekend plans", tag: "PICK" },
                   ].map((item, i) => (
                     <div key={i} className="flex items-start gap-3">
                       <span className="text-base shrink-0 mt-0.5">{item.icon}</span>
@@ -193,7 +191,7 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
                   ))}
 
                   <div className="pt-3 border-t border-gray-50">
-                    <p className="text-gray-400 text-xs">+ 9 more picks, hidden gems & weekend moves →</p>
+                    <p className="text-gray-400 text-xs">Plus more picks, hidden gems & weekend moves →</p>
                   </div>
                 </div>
 
@@ -209,7 +207,7 @@ export default function HeroSection({ latestIssue }: { latestIssue?: { number: n
               <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
                 className="absolute -top-5 -right-5 bg-white border border-orange-200 rounded-2xl px-4 py-2.5 shadow-lg flex items-center gap-2">
                 <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                <span className="text-gray-700 text-xs font-bold">New issue live</span>
+                <span className="text-gray-700 text-xs font-bold">Coming soon</span>
               </motion.div>
             </div>
           </motion.div>

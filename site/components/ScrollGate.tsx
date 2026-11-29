@@ -89,7 +89,7 @@ export default function ScrollGate({
               Enjoying the Pulse?
             </h2>
             <p className="text-gray-500 text-sm leading-relaxed mb-2 max-w-sm mx-auto">
-              Subscribe free to get the full issue — plus every future issue — delivered to your inbox every Thursday.
+              Subscribe free to get the full issue — plus every future issue — delivered to your inbox.
             </p>
             <p className="text-gray-400 text-xs mb-8">
               Takes 10 seconds. No spam, ever.
