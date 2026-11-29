@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
           <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 12px;">Here's your access link.</h1>
 
           <p style="font-size: 15px; line-height: 1.7; color: #555; margin-bottom: 28px;">
-            Click the button below to unlock the full Tampa Pulse archive — on whatever device or browser you're on right now. Works from your phone, iPad, friend's computer, anywhere.
+            Click the button below to unlock Tampa Pulse — on whatever device or browser you're on right now. Works from your phone, iPad, friend's computer, anywhere. The next issue is coming soon.
           </p>
 
           <div style="background: #FFF5F0; border-radius: 16px; padding: 28px; text-align: center; margin-bottom: 28px;">
