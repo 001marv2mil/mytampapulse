@@ -49,7 +49,7 @@ export default function CommunityPage() {
         {/* Bottom CTA */}
         <div className="mt-16 text-center">
           <p className="text-white/20 text-sm">
-            More posts coming every week. Got something to say?
+            More posts coming soon. Got something to say?
           </p>
           <p className="text-white/30 text-xs mt-1">
             Reply to any newsletter and your response might end up here.
