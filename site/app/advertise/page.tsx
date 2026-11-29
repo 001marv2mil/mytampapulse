@@ -56,7 +56,7 @@ const STATS = [
   { value: "2,317", label: "Subscribers" },
   { value: "47%", label: "Avg Open Rate" },
   { value: "Tampa Bay", label: "Hyper-local audience" },
-  { value: "Every Thursday", label: "Consistent delivery" },
+  { value: "Weekly", label: "Newsletter" },
 ];
 
 export default function AdvertisePage() {
