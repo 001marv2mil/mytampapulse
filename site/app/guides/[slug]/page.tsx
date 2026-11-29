@@ -115,7 +115,7 @@ export default async function GuidePage({ params }: PageProps) {
         <div>{renderBody(guide.body)}</div>
 
         <div className="mt-16 text-center bg-orange-50 rounded-2xl p-8">
-          <h2 className="font-heading text-xl font-bold text-gray-900 mb-2">Get this every Thursday</h2>
+          <h2 className="font-heading text-xl font-bold text-gray-900 mb-2">More like this, coming soon</h2>
           <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
             Tampa Pulse is the weekly rundown of what&apos;s actually happening in Tampa Bay. Free, 10 seconds to subscribe.
           </p>
