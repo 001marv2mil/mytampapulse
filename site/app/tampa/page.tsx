@@ -89,7 +89,7 @@ export default function TampaHubPage() {
             <span className="text-pulse-orange">Guide</span>
           </h1>
           <p className="text-gray-600 text-lg md:text-xl max-w-xl mx-auto mb-4 leading-relaxed">
-            Everything worth doing in Tampa Bay — curated by locals, updated every Thursday.
+            Everything worth doing in Tampa Bay — curated by locals, new picks coming soon.
           </p>
           <p className="text-gray-400 text-sm max-w-md mx-auto">
             No sponsored content. No recycled lists. Just the real stuff.
@@ -161,7 +161,7 @@ export default function TampaHubPage() {
             Get Tampa in Your Inbox
           </h2>
           <p className="text-white text-base mb-8">
-            The best of Tampa Bay every Thursday — events, food, nightlife, hidden gems. Free.
+            The best of Tampa Bay, coming soon — events, food, nightlife, hidden gems. Free.
           </p>
           <a
             href="/#join"
