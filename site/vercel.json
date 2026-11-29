@@ -1,11 +1,5 @@
 {
   "framework": "nextjs",
   "buildCommand": "next build",
-  "outputDirectory": ".next",
-  "crons": [
-    {
-      "path": "/api/send-newsletter",
-      "schedule": "45 12 * * 4"
-    }
-  ]
+  "outputDirectory": ".next"
 }
