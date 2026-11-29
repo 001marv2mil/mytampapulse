@@ -58,7 +58,7 @@ export default function NewsletterAccessPage() {
           <div className="bg-white rounded-3xl border border-orange-100 shadow-lg p-10">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Get full access</h1>
             <p className="text-gray-500 text-sm leading-relaxed mb-8">
-              Already subscribed? Enter your email and we&apos;ll send you a one-click link that unlocks the full archive on any device — phone, iPad, laptop, anywhere.
+              Already subscribed? Enter your email and we&apos;ll send you a one-click link that gives you full access on any device — phone, iPad, laptop, anywhere.
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
