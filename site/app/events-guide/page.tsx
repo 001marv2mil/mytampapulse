@@ -114,7 +114,7 @@ export default function EventsGuidePage() {
 
           {/* Trust signals */}
           <p className="text-white/20 text-xs mt-5 text-center">
-            Free. No spam. Unsubscribe anytime. You&apos;ll also get Tampa Pulse every Thursday.
+            Free. No spam. Unsubscribe anytime. Tampa Pulse is coming soon to your inbox too.
           </p>
 
           {/* Social proof */}
