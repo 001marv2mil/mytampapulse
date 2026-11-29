@@ -26,7 +26,7 @@ export default function Home() {
       <WhatYouGet />
 
       {/* 4. SAMPLE ISSUE — see it before you subscribe */}
-      <SampleIssue latestIssueNumber={latest?.number} />
+      <SampleIssue />
 
       {/* 5. SOCIAL PROOF */}
       <TestimonialsSection />

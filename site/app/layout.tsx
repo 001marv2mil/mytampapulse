@@ -14,11 +14,11 @@ const kaushan = Kaushan_Script({ subsets: ["latin"], variable: "--font-script", 
 
 export const metadata: Metadata = {
   title: "mytampapulse — Tampa's Weekly Insider Guide",
-  description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free newsletter every Thursday. Follow @thetampapulse.",
+  description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free weekly newsletter. Follow @thetampapulse.",
   keywords: ["Tampa", "Tampa Bay", "events", "nightlife", "hidden gems", "things to do", "Tampa newsletter", "mytampapulse"],
   openGraph: {
     title: "mytampapulse — Tampa's Weekly Insider Guide",
-    description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free newsletter every Thursday.",
+    description: "The best events, hidden gems, food drops, and weekend plans in Tampa Bay. Free weekly newsletter.",
     type: "website",
     siteName: "mytampapulse",
   },
