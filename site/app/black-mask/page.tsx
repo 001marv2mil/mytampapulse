@@ -88,7 +88,7 @@ export default function BlackMaskPage() {
 
           {/* Sub-headline */}
           <p className="text-white/60 text-base leading-relaxed mb-8 max-w-sm">
-            Drop your email and we&apos;ll hit you when the next Black Mask Social drops. Plus Tampa&apos;s best weekly roundup, free.
+            Drop your email and we&apos;ll hit you when the next Black Mask Social drops. Plus Tampa&apos;s best weekly roundup, free, coming soon.
           </p>
 
           {/* Social proof */}
@@ -165,7 +165,7 @@ export default function BlackMaskPage() {
 
           {/* Trust */}
           <p className="text-white/20 text-xs mt-5">
-            No spam. Unsubscribe anytime. You&apos;ll get Tampa Pulse every Thursday.
+            No spam. Unsubscribe anytime. Tampa Pulse is coming soon to your inbox.
           </p>
 
         </div>
