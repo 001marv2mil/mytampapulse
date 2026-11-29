@@ -54,7 +54,9 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
             Every Issue, One Place.
           </h1>
           <p className="text-gray-500 text-base max-w-lg">
-            {issues.length}{" "}issues and counting. Tampa&apos;s best weekly picks, every Thursday.
+            {issues.length === 0
+              ? <>A fresh start. The next issue lands here soon.</>
+              : <>{issues.length}{" "}{issues.length === 1 ? "issue" : "issues"} and counting. Tampa&apos;s best weekly picks, every Thursday.</>}
           </p>
         </motion.div>
 
@@ -90,7 +92,7 @@ export default function NewsletterGrid({ issues }: { issues: Issue[] }) {
         )}
 
         {/* Past Issues Grid */}
-        <div>
+        <div hidden={past.length === 0}>
           <p className="text-gray-400 text-xs font-semibold tracking-widest uppercase mb-5">Past Issues</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {past.map((issue, i) => (
