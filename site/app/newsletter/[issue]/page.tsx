@@ -180,7 +180,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
               </div>
               <h2 className="text-2xl font-bold text-gray-900 mb-3">Want the full issue?</h2>
               <p className="text-gray-500 text-sm leading-relaxed mb-2 max-w-sm mx-auto">
-                Subscribe free and get every Tampa Pulse issue delivered to your inbox every Thursday.
+                Subscribe free and get every Tampa Pulse issue delivered to your inbox.
               </p>
               <p className="text-gray-400 text-xs mb-8">Takes 10 seconds. No spam, ever.</p>
               <a href="/" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
