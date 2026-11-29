@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
@@ -15,6 +15,10 @@ interface PageProps {
   params: Promise<{ issue: string }>;
   searchParams: Promise<{ preview?: string }>;
 }
+
+// The page reads cookies, so it must be rendered per request. Without this line a
+// build with no issues marks it static and every /newsletter/<n> answers 500.
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const numbers = getAllIssueNumbers();
@@ -71,7 +75,8 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
   if (isNaN(issueNumber)) notFound();
 
   const newsletter = parseNewsletter(issueNumber);
-  if (!newsletter) notFound();
+  // Retired issues are still linked from emails already sent: show the list instead.
+  if (!newsletter) redirect("/newsletter");
 
   const archiveEntry = getArchiveIssues().find((i) => i.number === issueNumber);
   const allNumbers = getAllIssueNumbers();
