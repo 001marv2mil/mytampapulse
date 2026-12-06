@@ -1,0 +1,14 @@
+{
+  "imports": {
+    "crypto": "node:crypto",
+    "next/server": "./shims/next-server.ts",
+    "resend": "./shims/resend.ts",
+    "stripe": "./shims/stripe.ts",
+    "@supabase/supabase-js": "./shims/supabase.ts",
+    "@upstash/ratelimit": "./shims/upstash.ts",
+    "@upstash/redis": "./shims/upstash.ts",
+    "@/lib/newsletter-store": "./shims/newsletter-store.ts",
+    "@/": "../../site/",
+    "../../site/lib/stripe-price-ids.json": "./shims/stripe-price-ids.ts"
+  }
+}

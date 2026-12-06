@@ -10,14 +10,12 @@ import ExploreNeighborhoods from "@/components/ExploreNeighborhoods";
 import BrowseByCategory from "@/components/BrowseByCategory";
 import FinalCTA from "@/components/FinalCTA";
 import StickyEmailBar from "@/components/StickyEmailBar";
-import { getArchiveIssues } from "@/lib/newsletter-parser";
 
 export default function Home() {
-  const latest = getArchiveIssues()[0];
   return (
     <>
       {/* 1. HERO — email capture above fold, issue preview, proof */}
-      <HeroSection latestIssue={latest ? { number: latest.number, date: latest.date } : undefined} />
+      <HeroSection latestIssue={undefined} />
 
       {/* 2. TICKER — category signal, energy */}
       <TextTicker />

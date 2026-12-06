@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { REWARDS } from "@/lib/rewards";
 
 export const metadata = {
   title: "Your 3 Free Guides — Tampa Pulse",
@@ -49,14 +50,18 @@ export default function ThankYouPage() {
         <div className="border-t border-gray-100 pt-7 mb-6">
           <p className="text-gray-500 text-sm font-semibold mb-1">Your first issue is coming soon.</p>
           <p className="text-gray-400 text-sm">Locals&apos; picks, not tourist traps — a weekly guide, direct to your inbox.</p>
+          <p className="text-gray-500 text-xs mt-3">Unsubscribed before? Check your email and press the button to come back.</p>
         </div>
 
         {/* Referral nudge */}
         <div className="bg-orange-50 rounded-xl p-5 text-left mb-6">
-          <p className="text-sm font-bold text-gray-900 mb-1">🎁 Refer a friend, unlock more</p>
+          <p className="text-sm font-bold text-gray-900 mb-1">🎁 Refer friends, get giveaway entries</p>
           <p className="text-xs text-gray-500 leading-relaxed">
-            5 referrals → Restaurant voucher entry<br />
-            10+ referrals → $100 gift card &amp; iPad giveaway
+            {REWARDS.map((reward) => (
+              <span key={reward.count} className="block">
+                {`${reward.count} referrals → entry for ${reward.prize}`}
+              </span>
+            ))}
           </p>
           <p className="text-xs text-gray-400 mt-2">Your unique referral link is in your welcome email.</p>
         </div>

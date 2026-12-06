@@ -1,13 +1,17 @@
 import Link from "next/link";
-import { getArchiveIssues } from "@/lib/newsletter-parser";
+import { buildArchiveIssues } from "@/lib/newsletter-parser";
+import { getPublishedIssues } from "@/lib/newsletter-store";
 
 export const metadata = {
   title: "Archive | Tampa Pulse",
   description: "The Tampa Pulse archive. Weekly picks for events, nightlife, and hidden gems in Tampa. New issues coming soon.",
 };
 
-export default function ArchivePage() {
-  const archiveIssues = getArchiveIssues();
+// An issue appears the moment its approved send starts, with no new deploy.
+export const dynamic = "force-dynamic";
+
+export default async function ArchivePage() {
+  const archiveIssues = buildArchiveIssues(await getPublishedIssues());
   return (
     <div className="bg-[#0B0A09] pt-12 pb-20">
       {/* Header */}

@@ -10,6 +10,7 @@
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { supabaseAdmin } from "./supabase";
+import { findSubscriber, isPlainEmail, normalizeEmail } from "./subscribers";
 import { EVENT, getTier, type TierId } from "./all-white-party";
 import { generateTicketCode, ticketQrUrl, ticketUrl } from "./awp-ticketing";
 
@@ -105,11 +106,17 @@ export async function issueTicketsForSession(sessionId: string): Promise<IssueRe
   if (ticketError) return { issued: 0, error: `Ticket insert failed: ${ticketError.message}` };
 
   // Buyer joins the Tampa Pulse newsletter list unless they unchecked the
-  // opt-in on the ticket sheet. Best-effort: duplicates error out harmlessly,
-  // so prior unsubscribes stay unsubscribed.
+  // opt-in on the ticket sheet. Best-effort. Only an address we have never seen
+  // is added, looked up ignoring capitals and other spellings of the same inbox,
+  // so a prior unsubscribe stays unsubscribed however it is typed at checkout.
   const newsletterOptIn = session.metadata?.newsletterOptIn !== "false";
-  if (email && newsletterOptIn) {
-    await supabaseAdmin.from("subscribers").insert({ email, source: "all-white-party" });
+  if (email && newsletterOptIn && isPlainEmail(email)) {
+    const { subscriber, error } = await findSubscriber(supabaseAdmin, email);
+    if (error) {
+      console.error("Ticket buyer not added to the newsletter: subscriber lookup failed");
+    } else if (!subscriber) {
+      await supabaseAdmin.from("subscribers").insert({ email: normalizeEmail(email), source: "all-white-party" });
+    }
   }
 
   if (email && process.env.RESEND_API_KEY) {

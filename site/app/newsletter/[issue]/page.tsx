@@ -2,12 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
-import {
-  parseNewsletter,
-  getAllIssueNumbers,
-  getArchiveIssues,
-  getLatestIssueNumber,
-} from "@/lib/newsletter-parser";
+import { parseNewsletterMarkdown, buildArchiveIssues, shownMedia } from "@/lib/newsletter-parser";
+import { getPublishedIssues } from "@/lib/newsletter-store";
 import ReferralSection from "@/components/ReferralSection";
 import ScrollGate from "@/components/ScrollGate";
 
@@ -16,19 +12,14 @@ interface PageProps {
   searchParams: Promise<{ preview?: string }>;
 }
 
-// The page reads cookies, so it must be rendered per request. Without this line a
-// build with no issues marks it static and every /newsletter/<n> answers 500.
+// The page reads cookies and the published issues, so it must be rendered per
+// request.
 export const dynamic = "force-dynamic";
-
-export async function generateStaticParams() {
-  const numbers = getAllIssueNumbers();
-  return numbers.map((n) => ({ issue: String(n) }));
-}
 
 export async function generateMetadata({ params }: PageProps) {
   const { issue: issueParam } = await params;
   const issueNumber = parseInt(issueParam, 10);
-  const archiveEntry = getArchiveIssues().find((i) => i.number === issueNumber);
+  const archiveEntry = buildArchiveIssues(await getPublishedIssues()).find((i) => i.number === issueNumber);
 
   return {
     title: archiveEntry
@@ -74,16 +65,22 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
 
   if (isNaN(issueNumber)) notFound();
 
-  const newsletter = parseNewsletter(issueNumber);
+  // Only issues that were approved and published exist here. The text is the
+  // copy taken when the approved send started, never a waiting draft.
+  const published = await getPublishedIssues();
+  const row = published.find((p) => p.issue_number === issueNumber);
   // Retired issues are still linked from emails already sent: show the list instead.
-  if (!newsletter) redirect("/newsletter");
+  if (!row) redirect("/newsletter");
+  const newsletter = parseNewsletterMarkdown(issueNumber, row.published_markdown);
+  // Only https or our own paths, the same rule as the email and the approval preview.
+  const { banner, images: [imageOne, imageTwo, imageThree] } = shownMedia(newsletter);
 
-  const archiveEntry = getArchiveIssues().find((i) => i.number === issueNumber);
-  const allNumbers = getAllIssueNumbers();
+  const archiveEntry = buildArchiveIssues(published).find((i) => i.number === issueNumber);
+  const allNumbers = published.map((p) => p.issue_number).sort((a, b) => a - b);
   const currentIndex = allNumbers.indexOf(issueNumber);
   const prevIssue = currentIndex > 0 ? allNumbers[currentIndex - 1] : null;
   const nextIssue = currentIndex < allNumbers.length - 1 ? allNumbers[currentIndex + 1] : null;
-  const isLatest = issueNumber === getLatestIssueNumber();
+  const latestNumber = allNumbers[allNumbers.length - 1];
 
   // Check subscriber cookie set when they click any email link or magic link.
   // Works on any device, any country, without a password.
@@ -131,13 +128,13 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
           <hr className="border-gray-200 mb-10" />
 
           {/* Banner image — visible to non-subscribers too */}
-          {newsletter.bannerImage && (
+          {banner && (
             <div className="mb-10">
-              <a href={newsletter.bannerImage.href} target="_blank" rel="noopener noreferrer" className="block rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                <img src={newsletter.bannerImage.src} alt={newsletter.bannerImage.alt} className="w-full object-cover" />
+              <a href={banner.href} target="_blank" rel="noopener noreferrer" className="block rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                <img src={banner.src} alt={banner.alt} className="w-full object-cover" />
               </a>
               <p className="text-center mt-4">
-                <a href={newsletter.bannerImage.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-8 py-3 rounded-xl transition-colors">
+                <a href={banner.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-8 py-3 rounded-xl transition-colors">
                   🎟️ Get Your Tickets →
                 </a>
               </p>
@@ -193,7 +190,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
                 </Link>
               </p>
               <div className="mt-6 pt-6 border-t border-gray-100">
-                <Link href={`/newsletter/${getLatestIssueNumber()}`} className="text-pulse-orange text-sm hover:underline">
+                <Link href={`/newsletter/${latestNumber}`} className="text-pulse-orange text-sm hover:underline">
                   Read the latest issue →
                 </Link>
               </div>
@@ -226,13 +223,13 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
         <hr className="border-gray-200 mb-10" />
 
         {/* Banner image — linked promo image above the greeting */}
-        {newsletter.bannerImage && (
+        {banner && (
           <div className="mb-10">
-            <a href={newsletter.bannerImage.href} target="_blank" rel="noopener noreferrer" className="block rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-              <img src={newsletter.bannerImage.src} alt={newsletter.bannerImage.alt} className="w-full object-cover" />
+            <a href={banner.href} target="_blank" rel="noopener noreferrer" className="block rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+              <img src={banner.src} alt={banner.alt} className="w-full object-cover" />
             </a>
             <p className="text-center mt-4">
-              <a href={newsletter.bannerImage.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-8 py-3 rounded-xl transition-colors">
+              <a href={banner.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-8 py-3 rounded-xl transition-colors">
                 🎟️ Get Your Tickets →
               </a>
             </p>
@@ -389,10 +386,10 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
           <hr className="border-gray-200 mb-10" />
 
           {/* Image 1 — above Digest, sits right on top of the first event it relates to */}
-          {newsletter.images[0] && (
+          {imageOne && (
             <div className="mb-8 rounded-2xl overflow-hidden shadow-sm">
-              <img src={newsletter.images[0].src} alt={newsletter.images[0].alt} className="w-full h-56 sm:h-72 object-cover" />
-              {newsletter.images[0].alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(newsletter.images[0].alt)}</p>}
+              <img src={imageOne.src} alt={imageOne.alt} className="w-full h-56 sm:h-72 object-cover" />
+              {imageOne.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageOne.alt)}</p>}
             </div>
           )}
 
@@ -429,14 +426,14 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
           )}
 
           {/* Image 2 — sits directly above Community Pick, no divider so it flows into the story */}
-          {newsletter.images[1] && (
+          {imageTwo && (
             <div className="mb-6 rounded-2xl overflow-hidden shadow-sm">
-              <img src={newsletter.images[1].src} alt={newsletter.images[1].alt} className="w-full h-56 sm:h-72 object-cover" />
-              {newsletter.images[1].alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(newsletter.images[1].alt)}</p>}
+              <img src={imageTwo.src} alt={imageTwo.alt} className="w-full h-56 sm:h-72 object-cover" />
+              {imageTwo.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageTwo.alt)}</p>}
             </div>
           )}
 
-          {newsletter.images[1] && newsletter.communityPickBody.length > 0 ? null : <hr className="border-gray-200 mb-10" />}
+          {imageTwo && newsletter.communityPickBody.length > 0 ? null : <hr className="border-gray-200 mb-10" />}
 
           {/* Community Pick */}
           {newsletter.communityPickBody.length > 0 && (
@@ -527,10 +524,10 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
           )}
 
           {/* Image 3 */}
-          {newsletter.images[2] && (
+          {imageThree && (
             <div className="mb-12 rounded-2xl overflow-hidden shadow-sm">
-              <img src={newsletter.images[2].src} alt={newsletter.images[2].alt} className="w-full h-56 sm:h-72 object-cover" />
-              {newsletter.images[2].alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(newsletter.images[2].alt)}</p>}
+              <img src={imageThree.src} alt={imageThree.alt} className="w-full h-56 sm:h-72 object-cover" />
+              {imageThree.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageThree.alt)}</p>}
             </div>
           )}
 
@@ -547,9 +544,9 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
           )}
 
           {/* Closing ticket CTA — mirrors the banner promo at the top */}
-          {newsletter.bannerImage && (
+          {banner && (
             <section className="mb-12 text-center">
-              <a href={newsletter.bannerImage.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
+              <a href={banner.href} target="_blank" rel="noopener noreferrer" className="inline-block bg-pulse-orange hover:bg-pulse-orange/90 text-white font-semibold px-10 py-3.5 rounded-xl transition-colors">
                 🎟️ Get Your Tickets →
               </a>
             </section>
