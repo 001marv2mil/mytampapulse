@@ -1,6 +1,7 @@
 "use client";
 
 import PulseLogo from "@/components/PulseLogo";
+import { REWARDS } from "@/lib/rewards";
 import { useState, useEffect } from "react";
 
 export default function SharePage() {
@@ -77,6 +78,7 @@ export default function SharePage() {
           <p className="text-[#FB6904] font-bold tracking-wide uppercase text-sm mb-2">
             {eventName}
           </p>
+          <p className="text-white/60 text-xs mb-3">Unsubscribed before? Check your email and press the button to come back.</p>
 
           {/* Scarcity bar */}
           <div className="flex items-center gap-2 mb-7 bg-white/8 border border-white/10 rounded-full px-4 py-2">
@@ -121,28 +123,16 @@ export default function SharePage() {
 
           {/* Reward ladder */}
           <div className="w-full bg-white/8 border border-white/15 rounded-2xl px-5 py-4 mb-7 backdrop-blur-sm text-left space-y-3">
-            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Bring friends in and you could win</p>
-            <div className="flex items-center gap-3">
-              <span className="text-base">💳</span>
-              <div>
-                <p className="text-white text-xs font-bold">5 friends sign up</p>
-                <p className="text-white/50 text-xs">Entered for a $250 Tampa Bay gift card</p>
+            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest mb-3">Bring friends in for giveaway entries</p>
+            {REWARDS.map((reward) => (
+              <div key={reward.count} className="flex items-center gap-3">
+                <span className="text-base">{reward.emoji}</span>
+                <div>
+                  <p className="text-white text-xs font-bold">{`${reward.count} friends sign up`}</p>
+                  <p className="text-white/50 text-xs">{`Entry for ${reward.prize}`}</p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-base">🕶️</span>
-              <div>
-                <p className="text-white text-xs font-bold">10 friends sign up</p>
-                <p className="text-white/50 text-xs">Ray-Ban Meta smart glasses giveaway entry</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-base">🍽️</span>
-              <div>
-                <p className="text-white text-xs font-bold">25 friends sign up</p>
-                <p className="text-white/50 text-xs">Dinner for 2 at Bern&apos;s Steak House</p>
-              </div>
-            </div>
+            ))}
           </div>
 
           {/* Social proof */}
