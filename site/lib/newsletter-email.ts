@@ -69,6 +69,12 @@ export function renderNewsletterHTML(
     ? `Get <strong>${next.count - referralCount}</strong> more to be entered for ${next.prize}.`
     : "You've reached every giveaway milestone. Thank you for spreading the word.");
 
+  // A practice copy says so at the very top of every copy of it.
+  const mockBanner = parsed.isMock
+    ? `
+    <div style="background: #fef3c7; border-bottom: 3px solid #f59e0b; color: #1a1a1a; padding: 12px 16px; text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 0.04em;">MOCK ISSUE. A practice copy, not a real newsletter. Nobody on the list gets it.</div>`
+    : "";
+
   // 70% PREVIEW — show greeting, week at a glance, digest, and pro tips
   // Then CTA to read full issue on site (hidden gems, community pick, event roundup, etc.)
   return `
@@ -226,7 +232,7 @@ export function renderNewsletterHTML(
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="container">${mockBanner}
     <div class="header">
       <h1>Tampa Pulse</h1>
       <div class="header-sub">Issue #${parsed?.issueNumber} · ${escapeText(parsed.dateRange)}</div>
@@ -488,10 +494,13 @@ export function renderPreview(
       ? `
     <p style="margin: 0 0 8px; background: #fef3c7; color: #222; border-radius: 8px; padding: 10px 14px; word-break: break-all;"><strong>The banner is left out of the email and the website.</strong> Its link and its picture must each be an https address or start with /.<br />Name: ${escapeText(banner.alt)}<br />Link: ${escapeText(banner.href)}<br />Picture: ${escapeText(banner.src)}</p>`
       : "";
+  const approves = parsed.isMock
+    ? `<strong>MOCK ISSUE, practice only.</strong> Approving only rehearses the steps: nothing is put on the website and nobody on the list is emailed. To see the email, use Send a test with your own address. Letting an approved mock run uses up issue number ${issue.number}, so the next real issue would be #${issue.number + 1}. Preview, Send a test and Skip do not.`
+    : `Approve: at the time you pick, the website puts the full issue online at ${escapeText(siteUrl)}/newsletter/${issue.number} and emails it to its subscribers.`;
   const note = `
   <div style="max-width: 600px; margin: 0 auto 16px; background: #1a1a1a; color: #fff; padding: 18px 24px; font-size: 13.5px; line-height: 1.6;">
     <p style="margin: 0 0 8px; font-size: 15px; font-weight: 800;">Preview of Issue #${issue.number}. Subject: ${escapeText(parsed.title)}</p>${leftOut}
-    <p style="margin: 0 0 8px;">Approve: at the time you pick, the website puts the full issue online at ${escapeText(siteUrl)}/newsletter/${issue.number} and emails it to its subscribers.</p>
+    <p style="margin: 0 0 8px;">${approves}</p>
     <p style="margin: 0 0 8px;">Last day it can be sent: <strong>${lastSendDay(issue.issueDate)}</strong>. If nobody approves, nothing is sent.</p>
     <p style="margin: 0; color: #bbb;">Below is the email as it will arrive (with sample referral and unsubscribe links), then the parts that only appear on the website.</p>
   </div>`;

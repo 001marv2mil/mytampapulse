@@ -2,7 +2,7 @@
 // database and the mail service come in through Store and Mailer, so this file
 // has no npm or "@/" imports and can be tested on its own.
 import { buildIssue, renderNewsletterHTML } from "./newsletter-email";
-import { parseNewsletterMarkdown } from "./newsletter-parser";
+import { isMockMarkdown, parseNewsletterMarkdown } from "./newsletter-parser";
 import { expiresAt, proposedAt } from "./newsletter-time";
 
 export const FIRST_ISSUE = 49;
@@ -142,6 +142,8 @@ export async function submitDraft(
   if (typeof issueDate !== "string" || typeof markdown !== "string") return bad("issue_date and markdown are required");
   if (markdown.length > MAX_MARKDOWN_CHARS) return bad("markdown is too long");
   if (!markdown.startsWith("# Tampa Pulse")) return bad("markdown is not a Tampa Pulse issue");
+  // A practice copy is written straight into the database, never handed in here.
+  if (isMockMarkdown(markdown)) return bad("markdown is a mock issue");
 
   const parsed = parseNewsletterMarkdown(FIRST_ISSUE, markdown);
   if (!parsed.dateRange || !parsed.greeting || parsed.weekAtAGlance.length === 0) {
@@ -156,7 +158,8 @@ export async function submitDraft(
 
   const sameDate = await store.getIssueByDate(issueDate);
   if (sameDate && sameDate.status !== "draft") return conflict("That date is already published");
-  if (sameDate && !replace) return ok(sameDate.issue_number, "kept");
+  // A waiting practice copy never holds a real week's place.
+  if (sameDate && !replace && !isMockMarkdown(sameDate.markdown)) return ok(sameDate.issue_number, "kept");
 
   // A draft nobody approved gives up its place, and its number, to the new one.
   const existing = sameDate ?? (await store.getDraft());
@@ -205,7 +208,8 @@ export async function currentDraft(
     hash: built.hash,
     proposed_at: proposedAt(row.issue_date),
     expires_at: expiresAt(row.issue_date),
-    recipients: await deps.store.activeCount(),
+    // A practice copy goes to nobody, so HQ must not say it goes to the list.
+    recipients: built.parsed.isMock ? 0 : await deps.store.activeCount(),
     online,
     sent: online ? await deps.store.countSends(row.issue_number) : 0,
   };
@@ -345,6 +349,16 @@ export async function sendIssue(
     // Rebuilt from the locked row. Text that no longer builds has also changed.
     const built = await buildIssue(row, siteUrl).catch(() => null);
     if (!built || built.hash !== input.hash) return { state: "changed" };
+
+    // A practice copy goes through the whole approval and then stops: nothing is
+    // put online, no subscriber is read, no email is sent. Marking it sent uses
+    // up its number, as a real send would, so HQ's record and ours agree.
+    if (built.parsed.isMock) {
+      const finished = await store.markSent(issueNumber, lock, new Date(deps.now()).toISOString());
+      return finished
+        ? { state: "done", sent: 0, total: 0, failed: 0, unconfirmed: 0, errors: [] }
+        : { state: "busy" };
+    }
 
     const published = await store.publish(issueNumber, lock, {
       published_markdown: row.markdown,

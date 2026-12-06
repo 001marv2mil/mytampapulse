@@ -38,6 +38,28 @@ export interface ParsedNewsletter {
   eventRoundup: string[];
   signoff: string;
   footer: string;
+  /** A practice copy: it can be previewed, tested and approved, but never emailed to subscribers. */
+  isMock?: boolean;
+}
+
+/**
+ * The header line that makes an issue a mock. Only a person writing the row into
+ * the database adds it: the weekly writer never produces it and the draft route
+ * refuses text that has it.
+ */
+export const MOCK_MARKER = "#### MOCK ISSUE";
+
+/**
+ * True when the issue's header carries the words "mock issue". The header is the
+ * same section the parser reads the title and date from. The words are matched
+ * loosely (any case, any spacing, any hash count, bold, a comment) so that a
+ * mistyped marker still makes a mock instead of a real send. The real writer's
+ * header is three fixed lines (title, subtitle, dates), so it never matches.
+ */
+export function isMockMarkdown(markdown: string): boolean {
+  return splitBySections(markdown.replace(/\r\n/g, "\n"))
+    .filter((section) => (section.split("\n")[0]?.trim() || "") === "# Tampa Pulse")
+    .some((section) => section.split("\n").some((line) => /mock\s*issue/i.test(line)));
 }
 
 function splitBySections(content: string): string[] {
@@ -141,6 +163,7 @@ export function parseNewsletterMarkdown(issueNumber: number, raw: string): Parse
     signoff: "",
     footer: "",
   };
+  if (isMockMarkdown(raw)) result.isMock = true;
 
   for (const section of sections) {
     const lines = section.split("\n");
@@ -154,7 +177,7 @@ export function parseNewsletterMarkdown(issueNumber: number, raw: string): Parse
           result.dateRange = line.slice(4).trim();
         }
       }
-      result.title = getIssueTitleFromData(issueNumber);
+      result.title = (result.isMock ? "[MOCK] " : "") + getIssueTitleFromData(issueNumber);
       continue;
     }
 
