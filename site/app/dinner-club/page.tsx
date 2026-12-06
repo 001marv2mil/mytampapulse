@@ -1,10 +1,10 @@
-import DinnerClubForm from "./DinnerClubForm";
-import { NEXT_DINNER_DATE, prettyDinnerDate } from "@/lib/dinner-club";
+import Link from "next/link";
 
+// Signups are closed. DinnerClubForm.tsx and lib/dinner-club.ts are kept for
+// when a new dinner is set; app/api/dinner-club refuses signups until then.
 export const metadata = {
   title: "Tampa Pulse Dinner Club | Tampa Pulse",
-  description:
-    "Six Tampa Bay locals, one table, a restaurant you find out the morning of. Free to join, you pay for your own dinner.",
+  description: "Tampa Pulse Dinner Club signups are closed.",
 };
 
 const STEPS = [
@@ -14,8 +14,6 @@ const STEPS = [
 ];
 
 export default function DinnerClubPage() {
-  const pretty = prettyDinnerDate(NEXT_DINNER_DATE);
-
   return (
     <div className="min-h-screen bg-[#FFFFFF] pt-10 pb-20">
       <div className="max-w-2xl mx-auto px-6">
@@ -29,7 +27,7 @@ export default function DinnerClubPage() {
           <p className="text-gray-600 text-base leading-relaxed max-w-lg mx-auto">
             Six Tampa Bay locals. One table. A restaurant you find out the morning of.
           </p>
-          <p className="text-pulse-orange text-sm font-semibold mt-4">Next dinner: {pretty}</p>
+          <p className="text-pulse-orange text-sm font-semibold mt-4">Signups are closed</p>
         </header>
 
         <hr className="border-gray-200 mb-10" />
@@ -68,9 +66,14 @@ export default function DinnerClubPage() {
           </ul>
         </section>
 
-        <section>
-          <h2 className="font-heading text-2xl font-bold text-gray-900 mb-6">Save your seat</h2>
-          <DinnerClubForm />
+        <section className="bg-white rounded-2xl border border-orange-100 p-8 text-center shadow-sm">
+          <h2 className="font-heading text-2xl font-bold text-gray-900 mb-2">Signups are closed</h2>
+          <p className="text-gray-600 text-sm leading-relaxed max-w-sm mx-auto mb-5">
+            We are not taking Dinner Club signups right now.
+          </p>
+          <Link href="/" className="text-pulse-orange font-semibold text-sm hover:underline">
+            Back to Tampa Pulse
+          </Link>
         </section>
       </div>
     </div>
