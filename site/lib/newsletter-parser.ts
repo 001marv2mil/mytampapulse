@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+// Pure functions only: no file system, no database. The website stores each
+// issue's markdown in Supabase and passes the text in here.
 import { getMarvSignoff } from "./marv-signoffs";
 
 export interface WeatherRow {
@@ -38,60 +38,6 @@ export interface ParsedNewsletter {
   eventRoundup: string[];
   signoff: string;
   footer: string;
-}
-
-// Try multiple candidate locations because Vercel's process.cwd() and
-// Next.js outputFileTracing don't always agree on where bundled content
-// lives. First match wins. This is intentionally defensive without it
-// the cron silently returned 0 files and no email ever shipped.
-const CANDIDATE_DIRS = [
-  path.join(process.cwd(), "content", "newsletters"),
-  path.join(process.cwd(), "site", "content", "newsletters"),
-  path.join(process.cwd(), ".next", "server", "content", "newsletters"),
-  // No "../content/newsletters" fallback: with no current issues it would
-  // pick up old copies at the repo root and email them to subscribers.
-];
-
-function resolveNewslettersDir(): string | null {
-  for (const dir of CANDIDATE_DIRS) {
-    try {
-      if (fs.existsSync(dir)) return dir;
-    } catch {
-      // ignore
-    }
-  }
-  return null;
-}
-
-const NEWSLETTERS_DIR = resolveNewslettersDir() ?? CANDIDATE_DIRS[0];
-
-export function getNewsletterFiles(): string[] {
-  const dir = resolveNewslettersDir();
-  if (!dir) return [];
-  return fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
-}
-
-export function findNewsletterFile(issueNumber: number): string | null {
-  const dir = resolveNewslettersDir();
-  if (!dir) return null;
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
-  const match = files.find((f) =>
-    f.startsWith(`issue-${issueNumber}-`)
-  );
-  return match ? path.join(dir, match) : null;
-}
-
-export function getLatestIssueNumber(): number {
-  const files = getNewsletterFiles();
-  let max = 0;
-  for (const f of files) {
-    const m = f.match(/^issue-(\d+)-/);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      if (n > max) max = n;
-    }
-  }
-  return max;
 }
 
 function splitBySections(content: string): string[] {
@@ -164,12 +110,10 @@ function parseImage(text: string): { src: string; alt: string } | null {
   return null;
 }
 
-export function parseNewsletter(issueNumber: number): ParsedNewsletter | null {
-  const filePath = findNewsletterFile(issueNumber);
-  if (!filePath) return null;
-
-  const raw = fs.readFileSync(filePath, "utf-8");
-  const sections = splitBySections(raw);
+export function parseNewsletterMarkdown(issueNumber: number, raw: string): ParsedNewsletter {
+  // Normalise first so Windows line endings (a hand edit in the database) parse
+  // exactly like the writer's output.
+  const sections = splitBySections(raw.replace(/\r\n/g, "\n"));
 
   const result: ParsedNewsletter = {
     issueNumber,
@@ -397,6 +341,31 @@ export function parseNewsletter(issueNumber: number): ParsedNewsletter | null {
   return result;
 }
 
+// ── Which banner and pictures may be shown ───────────────────────────
+
+// Links and images may only point at an https address or a path on our own site.
+// "//host" and "/\host" start with a slash too, but leave the site.
+export function isSafeUrl(url: string): boolean {
+  if (/[\u0000- \\]/.test(url)) return false;
+  return /^https:\/\//i.test(url) || /^\/(?!\/)/.test(url);
+}
+
+/**
+ * The email, the preview a founder approves and the issue page all go by this,
+ * so the page never shows a banner or picture the preview left out. The three
+ * picture places stay put: an unsafe one leaves its place empty.
+ */
+export function shownMedia(parsed: ParsedNewsletter) {
+  const banner = parsed.bannerImage;
+  return {
+    banner: banner && isSafeUrl(banner.href) && isSafeUrl(banner.src) ? banner : undefined,
+    images: [0, 1, 2].map((i) => {
+      const image = parsed.images[i];
+      return image && isSafeUrl(image.src) ? image : undefined;
+    }),
+  };
+}
+
 function getIssueTitleFromData(issueNumber: number): string {
   // Import from the data file to get the title
   // Since this is a server-side function, we read the data file
@@ -405,19 +374,9 @@ function getIssueTitleFromData(issueNumber: number): string {
   return titles[issueNumber] || `Issue #${issueNumber}`;
 }
 
-export function getAllIssueNumbers(): number[] {
-  const files = getNewsletterFiles();
-  const numbers: number[] = [];
-  for (const f of files) {
-    const m = f.match(/^issue-(\d+)-/);
-    if (m) numbers.push(parseInt(m[1], 10));
-  }
-  return numbers.sort((a, b) => a - b);
-}
-
 // ── Dynamic archive builder ──────────────────────────────────────────
-// Reads all newsletter markdown files and builds the archive list
-// so new issues show up automatically without editing data.ts.
+// Builds the archive list from the published issues so new issues show up
+// automatically without editing data.ts.
 
 // Real Tampa Bay / Ybor City photos sourced from Unsplash Tampa searches
 const TAMPA_IMAGES = [
@@ -455,8 +414,15 @@ export interface ArchiveIssue {
   eventCount: number;
 }
 
-function formatDateFromFilename(filename: string): string {
-  const m = filename.match(/issue-\d+-(\d{4})-(\d{2})-(\d{2})/);
+/** One published issue, as stored on the website. */
+export interface PublishedIssue {
+  issue_number: number;
+  issue_date: string;
+  published_markdown: string;
+}
+
+function formatIssueDate(issueDate: string): string {
+  const m = issueDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return "";
   const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const month = months[parseInt(m[2], 10) - 1];
@@ -464,20 +430,18 @@ function formatDateFromFilename(filename: string): string {
   return `${month} ${day}, ${m[1]}`;
 }
 
-function countEvents(issueNumber: number): number {
-  const parsed = parseNewsletter(issueNumber);
-  if (!parsed) return 0;
+function countEvents(parsed: ParsedNewsletter): number {
   return parsed.eventRoundup.length || parsed.weekAtAGlance.length || 0;
 }
 
-function generateTitle(issueNumber: number): string {
+function generateTitle(parsed: ParsedNewsletter): string {
+  const issueNumber = parsed.issueNumber;
   // Use hardcoded title if available, otherwise extract from content
   const title = getIssueTitleFromData(issueNumber);
   if (title !== `Issue #${issueNumber}`) return title;
 
   // Fallback: use first event from "at a glance" as a hook
-  const parsed = parseNewsletter(issueNumber);
-  if (parsed && parsed.weekAtAGlance.length > 0) {
+  if (parsed.weekAtAGlance.length > 0) {
     const first = parsed.weekAtAGlance[0];
     // Extract just the event name (before "at" venue)
     const eventName = first.split(" at ")[0].replace(/\*\*/g, "").trim();
@@ -488,25 +452,23 @@ function generateTitle(issueNumber: number): string {
   return `Tampa Pulse Issue #${issueNumber}`;
 }
 
-export function getArchiveIssues(): ArchiveIssue[] {
-  const files = getNewsletterFiles();
+export function buildArchiveIssues(rows: PublishedIssue[]): ArchiveIssue[] {
   const issues: ArchiveIssue[] = [];
   const seen = new Set<number>(); // deduplicate by issue number
 
-  for (const f of files) {
-    const m = f.match(/^issue-(\d+)-/);
-    if (!m) continue;
-    const num = parseInt(m[1], 10);
+  for (const row of rows) {
+    const num = row.issue_number;
     if (seen.has(num)) continue; // skip duplicate issue numbers
     seen.add(num);
 
+    const parsed = parseNewsletterMarkdown(num, row.published_markdown);
     issues.push({
       id: `i-${num}`,
       number: num,
-      date: formatDateFromFilename(f),
-      title: generateTitle(num),
+      date: formatIssueDate(row.issue_date),
+      title: generateTitle(parsed),
       image: TAMPA_IMAGES[(num - 1) % TAMPA_IMAGES.length],
-      eventCount: countEvents(num),
+      eventCount: countEvents(parsed),
     });
   }
 
