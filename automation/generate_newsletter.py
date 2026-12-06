@@ -1,6 +1,6 @@
 """
 Tampa Pulse Newsletter Auto-Generator
-Runs Wednesday 7PM — gathers content from 10+ sources, generates
+Runs Wednesday night — gathers content from 10+ sources, generates
 the full weekly newsletter markdown in Marv's voice.
 
 Sources:
@@ -13,10 +13,12 @@ Sources:
   - Reddit r/StPetersburgFL (St. Pete crossover content)
   - OpenWeather API (7-day forecast)
 
-Output: content/newsletters/issue-{N}-{YYYY-MM-DD}.md
+Output: draft-{YYYY-MM-DD}.md in $NEWSLETTER_OUTPUT_DIR (default: ./drafts).
+The website numbers the issue when the draft is handed to it.
 """
 
 import os, json, re, random, requests
+from html import unescape
 from datetime import datetime, timedelta
 from pathlib import Path
 from dotenv import load_dotenv
@@ -29,7 +31,7 @@ TM_KEY    = os.environ.get('TICKETMASTER_API_KEY', '')
 EB_TOKEN  = os.environ.get('EVENTBRITE_API_TOKEN', '')
 WEATHER_KEY = os.environ.get('OPENWEATHER_API_KEY', '')
 
-NEWSLETTERS_DIR = Path(__file__).parent.parent / 'site' / 'content' / 'newsletters'
+NEWSLETTERS_DIR = Path(os.environ.get('NEWSLETTER_OUTPUT_DIR') or Path(__file__).parent / 'drafts')
 NEWSLETTERS_DIR.mkdir(parents=True, exist_ok=True)
 
 HEADERS = {
@@ -123,7 +125,25 @@ def is_excluded(text):
     return False
 
 def clean(text):
+    """Outside text as one line; '' if it is missing, null or not text.
+
+    The website reads a draft line by line, so a line break in a title or venue
+    could start a section of its own, such as a banner picture with a link.
+    """
+    if not isinstance(text, str):
+        return ''
     return re.sub(r'\s+', ' ', text).strip()
+
+# Any part of a source's reply can be null or missing. These three keep one bad
+# record from raising an error that throws away everything else the source sent.
+def as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+def dicts(value):
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+def first_dict(value):
+    return (dicts(value) or [{}])[0]
 
 # ────────────────────────────────────────────────────────────────
 # EVERGREEN TAMPA FALLBACK POOL
@@ -220,18 +240,19 @@ def fetch_ticketmaster():
             print(f'  [Ticketmaster] Error: {r.status_code}')
             return []
 
-        events = r.json().get('_embedded', {}).get('events', [])
+        events = dicts(as_dict(as_dict(r.json()).get('_embedded')).get('events'))
         results = []
 
         for ev in events:
-            name = ev.get('name', '')
+            name = clean(ev.get('name'))
             if not name or is_excluded(name):
                 continue
 
-            venues = ev.get('_embedded', {}).get('venues', [{}])
-            venue = venues[0].get('name', '') if venues else ''
-            date_str = ev.get('dates', {}).get('start', {}).get('localDate', '')
-            time_str = ev.get('dates', {}).get('start', {}).get('localTime', '')
+            venue = clean(first_dict(as_dict(ev.get('_embedded')).get('venues')).get('name'))
+            starts = as_dict(as_dict(ev.get('dates')).get('start'))
+            # Cleaned too: a date or time that will not parse is printed as sent.
+            date_str = clean(starts.get('localDate'))
+            time_str = clean(starts.get('localTime'))
 
             friendly_date = ''
             friendly_time = ''
@@ -248,18 +269,16 @@ def fetch_ticketmaster():
                     friendly_time = t.strftime('%I:%M %p').lstrip('0')
                 except: friendly_time = time_str
 
-            prices = ev.get('priceRanges', [])
+            prices = first_dict(ev.get('priceRanges'))
             price = ''
             if prices:
-                low = prices[0].get('min', 0)
-                high = prices[0].get('max', 0)
+                low = prices.get('min', 0)
+                high = prices.get('max', 0)
                 if low and high: price = f'${int(low)}-${int(high)}'
                 elif low: price = f'from ${int(low)}'
 
-            genre = ''
-            cls = ev.get('classifications', [{}])
-            if cls:
-                genre = cls[0].get('segment', {}).get('name', '')
+            segment = first_dict(ev.get('classifications')).get('segment')
+            genre = clean(as_dict(segment).get('name'))
 
             results.append({
                 'source': 'Ticketmaster',
@@ -306,21 +325,17 @@ def fetch_eventbrite():
             print(f'  [Eventbrite] Error: {r.status_code}')
             return []
 
-        events = r.json().get('events', [])
+        events = dicts(as_dict(r.json()).get('events'))
         results = []
 
         for ev in events[:20]:
-            name = ev.get('name', {}).get('text', '')
+            name = clean(as_dict(ev.get('name')).get('text'))
             if not name or is_excluded(name):
                 continue
 
-            venue_name = ''
-            venue_data = ev.get('venue', {})
-            if venue_data:
-                venue_name = venue_data.get('name', '')
+            venue_name = clean(as_dict(ev.get('venue')).get('name'))
 
-            start_data = ev.get('start', {})
-            date_str = start_data.get('local', '')[:10] if start_data else ''
+            date_str = clean(as_dict(ev.get('start')).get('local'))[:10]
             friendly_date = ''
             day_of_week = ''
             if date_str:
@@ -330,7 +345,7 @@ def fetch_eventbrite():
                     day_of_week = dt.strftime('%A')
                 except: pass
 
-            desc = clean(ev.get('description', {}).get('text', ''))[:150]
+            desc = clean(as_dict(ev.get('description')).get('text'))[:150]
 
             results.append({
                 'source': 'Eventbrite',
@@ -363,19 +378,23 @@ def fetch_reddit(subreddit='tampa'):
             print(f'  [Reddit r/{subreddit}] Error: {r.status_code}')
             return []
 
-        posts = r.json().get('data', {}).get('children', [])
+        posts = dicts(as_dict(as_dict(r.json()).get('data')).get('children'))
         results = []
 
         for post in posts:
-            d = post.get('data', {})
-            title = d.get('title', '')
-            score = d.get('score', 0)
-            num_comments = d.get('num_comments', 0)
-            flair = d.get('link_flair_text', '')
+            d = as_dict(post.get('data'))
+            # Reddit's listing writes &, < and > as &amp; &lt; &gt;. Decode them
+            # here: the email escapes all issue text, so readers would see the codes.
+            # Decode first, so a line break written as a code is collapsed too.
+            title = clean(unescape(d.get('title') or ''))
+            score = d.get('score') or 0
+            num_comments = d.get('num_comments') or 0
+            flair = clean(d.get('link_flair_text'))
 
-            selftext = clean(d.get('selftext', ''))[:200]
+            selftext = clean(unescape(d.get('selftext') or ''))[:200]
 
-            # Skip low engagement, stickied, excluded, or low-quality content
+            # Skip untitled, low engagement, stickied, excluded, or low-quality content
+            if not title: continue
             if d.get('stickied'): continue
             if score < 30: continue
             if is_excluded(title): continue
@@ -393,7 +412,7 @@ def fetch_reddit(subreddit='tampa'):
                 'description': selftext,
                 'score': score,
                 'comments': num_comments,
-                'flair': flair or '',
+                'flair': flair,
                 'category': 'community',
             })
 
@@ -442,7 +461,10 @@ def scrape_page(url, name, selectors):
             href = link_el.get('href', '') if link_el else ''
             if href and not href.startswith('http'):
                 from urllib.parse import urljoin
-                href = urljoin(url, href)
+                try:
+                    href = urljoin(url, href)
+                except ValueError:
+                    href = ''  # a link the page got wrong costs that link, not the weekly run
 
             desc_el = el.find('p')
             desc = clean(desc_el.get_text())[:150] if desc_el else ''
@@ -538,14 +560,15 @@ def fetch_all_venues():
     for name, fn in venue_fns:
         try:
             for item in fn():
-                key = item['title'].strip().lower()
-                if key in seen:
+                title = clean(item.get('title'))
+                key = title.lower()
+                if not title or key in seen:
                     continue
                 seen.add(key)
                 # Reshape into the same dict the events pipeline expects.
                 out.append({
                     'source':   item['source'],
-                    'title':    item['title'],
+                    'title':    title,
                     'venue':    name,
                     'date':     '',
                     'time':     '',
@@ -589,11 +612,13 @@ def fetch_weather():
         results = []
         for day in days:
             dt = datetime.fromtimestamp(day['dt'])
-            main = day.get('weather', [{}])[0].get('main', 'Clear').lower()
+            sky = first_dict(day.get('weather'))
+            main = (clean(sky.get('main')) or 'Clear').lower()
             emoji = WEATHER_EMOJIS.get(main, '☀️')
-            high = round(day.get('temp', {}).get('max', 85))
-            low = round(day.get('temp', {}).get('min', 65))
-            desc = day.get('weather', [{}])[0].get('description', 'sunny').capitalize()
+            temp = as_dict(day.get('temp'))
+            high = round(85 if temp.get('max') is None else temp['max'])
+            low = round(65 if temp.get('min') is None else temp['min'])
+            desc = (clean(sky.get('description')) or 'sunny').capitalize()
             results.append({
                 'day': dt.strftime('%a'),
                 'emoji': emoji,
@@ -660,21 +685,9 @@ PRO_TIPS_TEMPLATES = [
     "If you haven't been to the {area} in a while, this is the week to go back.",
 ]
 
-def determine_issue_number():
-    """Find the next issue number based on existing files."""
-    existing = list(NEWSLETTERS_DIR.glob('issue-*.md'))
-    if not existing:
-        return 14  # default start
-    nums = []
-    for f in existing:
-        m = re.search(r'issue-(\d+)', f.name)
-        if m: nums.append(int(m.group(1)))
-    return max(nums) + 1 if nums else 14
-
 def generate_newsletter(events, reddit_posts, local_items, weather):
     """Generate the full newsletter markdown."""
 
-    issue_num = determine_issue_number()
     now = datetime.now()
     # Thursday (publish date) to next Wednesday (coverage end)
     thu = now + timedelta(days=(3 - now.weekday()) % 7 + 1)  # next Thursday
@@ -683,6 +696,18 @@ def generate_newsletter(events, reddit_posts, local_items, weather):
     issue_date = thu.strftime('%Y-%m-%d')
 
     # ── Combine all content ──
+    # Every title, venue and description goes on one line here as well, so a
+    # source added later cannot skip it. An item with no title is dropped.
+    def _one_line(items):
+        return [
+            {**it, 'title': clean(it.get('title')),
+             'venue': clean(it.get('venue')),
+             'description': clean(it.get('description'))}
+            for it in items
+            if clean(it.get('title'))
+        ]
+    events, reddit_posts, local_items = map(_one_line, (events, reddit_posts, local_items))
+
     # Defensive second-pass filter: source filters already strip the bulk,
     # but this guarantees nothing politics/crime touches downstream sections
     # even if a new scraper adds an unfiltered source later.
@@ -935,11 +960,11 @@ def generate_newsletter(events, reddit_posts, local_items, weather):
 '''
 
     # Write to file
-    filename = f'issue-{issue_num}-{issue_date}.md'
+    filename = f'draft-{issue_date}.md'
     filepath = NEWSLETTERS_DIR / filename
     filepath.write_text(md, encoding='utf-8')
     print(f'\n✅ Generated: {filename} ({len(md)} chars)')
-    return filepath, issue_num
+    return filepath
 
 # ═══════════════════════════════════════════════════════════════════
 # MAIN
@@ -1000,10 +1025,10 @@ def main():
 
     # Generate the newsletter
     print('\n── GENERATING NEWSLETTER ──')
-    filepath, issue_num = generate_newsletter(all_events, all_reddit, all_local, weather)
+    filepath = generate_newsletter(all_events, all_reddit, all_local, weather)
 
-    print(f'\n✅ Issue #{issue_num} ready at: {filepath}')
-    print('Newsletter will be sent Thursday 8AM via Vercel cron.')
+    print(f'\n✅ Draft ready at: {filepath}')
+    print('Nothing is emailed or published until the draft is approved in HQ.')
     print('DONE.')
 
 if __name__ == '__main__':
