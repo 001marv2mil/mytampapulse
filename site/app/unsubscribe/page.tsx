@@ -73,7 +73,7 @@ function UnsubscribeForm() {
             You&apos;re unsubscribed.
           </h1>
           <p className="text-gray-500 text-sm max-w-sm mx-auto mb-8">
-            You won&apos;t receive any more emails from Tampa Pulse. If you change your mind, you can always sign up again on our homepage.
+            You won&apos;t receive the newsletter any more. If you change your mind, enter your email on our homepage, then press the button in the email we send you.
           </p>
           <a href="/" className="text-pulse-orange font-semibold text-sm hover:underline">
             Back to mytampapulse.com
