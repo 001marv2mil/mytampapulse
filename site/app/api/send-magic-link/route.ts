@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
-import { getLatestIssueNumber } from "@/lib/newsletter-parser";
+import { sendOncePerWindow } from "@/lib/mail-once";
+import { getLatestPublishedNumber } from "@/lib/newsletter-store";
 import { rateLimit } from "@/lib/security";
 
 const supabase = createClient(
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
       .eq("status", "active")
       .limit(20);
     if (lookupError) console.error("Magic link lookup failed:", lookupError);
-    const subscriber = matches?.find((m) => m.email.trim().toLowerCase() === wanted);
+    const subscriber = matches?.find((m: { email: string }) => m.email.trim().toLowerCase() === wanted);
 
     // Always return success — never reveal whether an email exists
     if (!subscriber) {
@@ -45,11 +46,12 @@ export async function POST(req: NextRequest) {
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mytampapulse.com";
-    const latestIssue = getLatestIssueNumber();
+    const latestIssue = await getLatestPublishedNumber();
     const magicLink = `${siteUrl}/api/auth/sub?token=${subscriber.unsubscribe_token}&to=${latestIssue ? `/newsletter/${latestIssue}` : "/newsletter"}`;
 
-    // Resend reports failures in the result rather than throwing.
-    const { error: sendError } = await resend.emails.send({
+    // Anyone can type a subscriber's address here, so one inbox gets at most one
+    // link in 10 minutes. The reply below stays the same either way.
+    await sendOncePerWindow(resend, "access-link", 10, {
       from: "Tampa Pulse <newsletter@mytampapulse.com>",
       to: subscriber.email,
       subject: "Your Tampa Pulse access link",
@@ -84,7 +86,6 @@ export async function POST(req: NextRequest) {
         </div>
       `,
     });
-    if (sendError) console.error("Magic link email failed:", sendError);
 
     return NextResponse.json({ success: true });
   } catch (err) {
