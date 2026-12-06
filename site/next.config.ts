@@ -29,12 +29,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Bundle the newsletter markdown files into the serverless deployment.
-  outputFileTracingIncludes: {
-    "/api/send-newsletter": ["./content/newsletters/**/*"],
-    "/newsletter/**": ["./content/newsletters/**/*"],
-    "/api/**": ["./content/newsletters/**/*"],
-  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
