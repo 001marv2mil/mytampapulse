@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { escapeHtml, isValidEmail, sanitizeEmailSubject, parseSafeJson, rateLimit } from "@/lib/security";
+import { sendOncePer24h } from "@/lib/mail-once";
+import { isPlainEmail } from "@/lib/subscribers";
 
 // Service role key required: RLS is enabled on sponsor_inquiries,
 // and this server-only route must bypass it.
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!business || typeof business !== "string" || business.trim().length < 1) {
     return NextResponse.json({ error: "Business name is required" }, { status: 400 });
   }
-  if (!isValidEmail(email)) {
+  if (!isValidEmail(email) || !isPlainEmail(email)) {
     return NextResponse.json({ error: "Valid email is required" }, { status: 400 });
   }
 
@@ -38,7 +40,8 @@ export async function POST(req: NextRequest) {
   const safeName     = escapeHtml(String(name).trim().substring(0, 100));
   const safeBusiness = escapeHtml(String(business).trim().substring(0, 100));
   const safeEmail    = String(email).trim().toLowerCase();
-  const safePkg      = pkg ? escapeHtml(String(pkg).substring(0, 100)) : null;
+  const htmlEmail    = escapeHtml(safeEmail); // for the notification's HTML; mail still goes to safeEmail
+  const safePkg     = pkg ? escapeHtml(String(pkg).substring(0, 100)) : null;
   const safeMessage  = message ? escapeHtml(String(message).substring(0, 2000)) : null;
   const safeSubject  = sanitizeEmailSubject(`New sponsor inquiry from ${safeBusiness}`);
 
@@ -70,18 +73,20 @@ export async function POST(req: NextRequest) {
             <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
               <tr><td style="padding: 8px 0; color: #888; width: 120px;">Name</td><td style="padding: 8px 0; font-weight: 600;">${safeName}</td></tr>
               <tr><td style="padding: 8px 0; color: #888;">Business</td><td style="padding: 8px 0; font-weight: 600;">${safeBusiness}</td></tr>
-              <tr><td style="padding: 8px 0; color: #888;">Email</td><td style="padding: 8px 0;"><a href="mailto:${safeEmail}" style="color: #FF5A36;">${safeEmail}</a></td></tr>
+              <tr><td style="padding: 8px 0; color: #888;">Email</td><td style="padding: 8px 0;"><a href="mailto:${htmlEmail}" style="color: #FF5A36;">${htmlEmail}</a></td></tr>
               <tr><td style="padding: 8px 0; color: #888;">Package</td><td style="padding: 8px 0;">${safePkg ?? "Not specified"}</td></tr>
               <tr><td style="padding: 8px 0; color: #888; vertical-align: top;">Message</td><td style="padding: 8px 0;">${safeMessage ?? "No message"}</td></tr>
             </table>
-            <p style="font-size: 12px; color: #999; margin-top: 24px;">Reply directly to ${safeEmail} to follow up.</p>
+            <p style="font-size: 12px; color: #999; margin-top: 24px;">Reply directly to ${htmlEmail} to follow up.</p>
           </div>
         `,
       });
     }
 
-    // Confirmation to the sponsor
-    await resend.emails.send({
+    // Confirmation to the sponsor. The address was typed into a public form and
+    // may not be theirs, so nothing else the caller typed goes into this email,
+    // and one address gets it at most once in 24 hours.
+    await sendOncePer24h(resend, "sponsor-confirmation", {
       from: "Tampa Pulse <newsletter@mytampapulse.com>",
       to: safeEmail,
       subject: "We got your inquiry — Tampa Pulse Sponsorship",
@@ -90,16 +95,13 @@ export async function POST(req: NextRequest) {
           <div style="text-align: center; margin-bottom: 32px;">
             <span style="font-size: 28px; font-weight: 900; color: #1a1a1a;">tampa<span style="color: #FF5A36;">pulse</span></span>
           </div>
-          <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 16px;">Hey ${safeName},</h1>
+          <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 16px;">Hey there,</h1>
           <p style="font-size: 15px; line-height: 1.7; color: #444;">
-            We got your sponsorship inquiry for <strong>${safeBusiness}</strong>. We're pumped you're interested.
+            We got your sponsorship inquiry. We're pumped you're interested.
           </p>
           <p style="font-size: 15px; line-height: 1.7; color: #444;">
             We'll get back to you within 24 hours to talk about availability, timing, and how we can make your business look great in front of Tampa's most engaged audience.
           </p>
-          <div style="background: #FFF5F0; border-radius: 12px; padding: 20px; margin: 24px 0;">
-            <p style="font-size: 13px; color: #666; margin: 0;"><strong>Package interest:</strong> ${safePkg ?? "TBD"}</p>
-          </div>
           <p style="font-size: 15px; line-height: 1.7; color: #444;">Talk soon.</p>
           <p style="font-size: 15px; font-weight: 700; color: #1a1a1a; margin-top: 4px;">— The Tampa Pulse Team</p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 32px 0 16px;" />
