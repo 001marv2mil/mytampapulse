@@ -1,16 +1,26 @@
 name: Generate Weekly Newsletter
 
+# Writes the week's draft and hands it to the website. Nothing is committed,
+# published or emailed here: the draft waits for approval in HQ.
+
 on:
   schedule:
-    - cron: '0 23 * * 3'   # Wednesday 7:00 PM EDT (23:00 UTC)
-  workflow_dispatch:        # manual trigger
+    - cron: '17 1 * * 4'    # Wednesday night: 8:17 PM EST (9:17 PM EDT). GitHub counts in UTC, so this is Thursday 01:17
+    - cron: '17 4 * * 4'    # backup three hours later; it never replaces a waiting draft
+  workflow_dispatch:        # manual trigger; replaces a draft that has not been sent
 
 permissions:
-  contents: write
+  contents: read
+  id-token: write   # lets this run prove to the website which workflow it is
+
+concurrency:
+  group: generate-newsletter
+  cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -26,6 +36,7 @@ jobs:
 
       - name: Generate newsletter
         env:
+          NEWSLETTER_OUTPUT_DIR: ${{ runner.temp }}/draft
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
           EVENTBRITE_API_TOKEN: ${{ secrets.EVENTBRITE_API_TOKEN }}
           OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
@@ -33,10 +44,39 @@ jobs:
           cd automation
           python generate_newsletter.py
 
-      - name: Commit newsletter
+      # This log is public: print the website's reply, never the draft or the token.
+      - name: Hand the draft to the website
+        env:
+          DRAFT_DIR: ${{ runner.temp }}/draft
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add site/content/newsletters/
-          git diff --staged --quiet || git commit -m "auto-generate newsletter issue"
-          git push
+          set -euo pipefail
+
+          shopt -s nullglob
+          drafts=("$DRAFT_DIR"/draft-*.md)
+          if [ "${#drafts[@]}" -ne 1 ]; then
+            echo "Expected one draft file, found ${#drafts[@]}"
+            exit 1
+          fi
+          issue_date=$(basename "${drafts[0]}" .md)
+          issue_date=${issue_date#draft-}
+
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=tampa-pulse-newsletter" | jq -r .value)
+
+          jq -n --arg issue_date "$issue_date" --rawfile markdown "${drafts[0]}" \
+            '{issue_date: $issue_date, markdown: $markdown}' > "$RUNNER_TEMP/body.json"
+
+          status=$(curl -sS --max-time 60 -o "$RUNNER_TEMP/reply.txt" -w '%{http_code}' \
+            -X POST "https://www.mytampapulse.com/api/newsletter/draft" \
+            -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/body.json")
+
+          echo "HTTP $status"
+          head -c 500 "$RUNNER_TEMP/reply.txt"
+          echo
+
+          if [ "$status" != "200" ]; then
+            echo "ERROR: the website did not accept the draft"
+            exit 1
+          fi
