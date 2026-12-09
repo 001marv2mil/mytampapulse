@@ -1,0 +1,58 @@
+{
+ "properties": {
+  "zone": "https://api.weather.gov/zones/forecast/GMZ830",
+  "updated": "2026-12-07T19:29:00-05:00",
+  "periods": [
+   {
+    "number": 1,
+    "name": "Tonight",
+    "detailedForecast": "Southwest winds 5 to 10 knots, becoming north late. Bay and inland waters light chop. Patchy fog early this evening, then areas of fog late this evening and overnight."
+   },
+   {
+    "number": 2,
+    "name": "Tuesday",
+    "detailedForecast": "Northeast winds around 5 knots, becoming north in the afternoon. Bay and inland waters light chop. Patchy fog in the morning."
+   },
+   {
+    "number": 3,
+    "name": "Tuesday Night",
+    "detailedForecast": "North winds 5 to 10 knots. Bay and inland waters light chop."
+   },
+   {
+    "number": 4,
+    "name": "Wednesday",
+    "detailedForecast": "East winds around 5 knots, becoming southwest in the afternoon. Bay and inland waters smooth."
+   },
+   {
+    "number": 5,
+    "name": "Wednesday Night",
+    "detailedForecast": "Southwest winds 5 to 10 knots, increasing to 10 to 15 knots after midnight. Bay and inland waters a moderate chop. A slight chance of showers in the evening, then a chance of showers after midnight."
+   },
+   {
+    "number": 6,
+    "name": "Thursday",
+    "detailedForecast": "West winds 10 to 15 knots, becoming northwest 15 to 20 knots in the afternoon. Bay and inland waters choppy. Showers likely, mainly in the morning."
+   },
+   {
+    "number": 7,
+    "name": "Thursday Night",
+    "detailedForecast": "Northwest winds 20 to 25 knots, increasing to 25 to 30 knots after midnight. Waves 2 to 3 feet. Bay and inland waters very rough."
+   },
+   {
+    "number": 8,
+    "name": "Friday",
+    "detailedForecast": "North winds 20 to 25 knots, diminishing to 10 to 15 knots in the afternoon. Waves 2 to 3 feet. Bay and inland waters rough."
+   },
+   {
+    "number": 9,
+    "name": "Friday Night",
+    "detailedForecast": "Northeast winds 5 to 10 knots. Bay and inland waters light chop."
+   },
+   {
+    "number": 10,
+    "name": "Saturday",
+    "detailedForecast": "East winds 5 to 10 knots. Bay and inland waters light chop."
+   }
+  ]
+ }
+}
