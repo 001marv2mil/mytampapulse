@@ -2,15 +2,25 @@ name: Generate Weekly Newsletter
 
 # Writes the week's draft and hands it to the website. Nothing is committed,
 # published or emailed here: the draft waits for approval in HQ.
+#
+# The draft is written by Claude (research with web search, then the writing) from real data.
+# If the data, the model or the quality checks fail, this step fails and NO draft is sent. The log
+# is public, so the script prints counts and problem names only, never the draft or the notes.
 
 on:
   schedule:
     - cron: '17 1 * * 4'    # Wednesday night: 8:17 PM EST (9:17 PM EDT). GitHub counts in UTC, so this is Thursday 01:17
     - cron: '17 4 * * 4'    # backup three hours later; it never replaces a waiting draft
   workflow_dispatch:        # manual trigger; replaces a draft that has not been sent
+    inputs:
+      issue_date:
+        description: 'Optional. A Thursday as YYYY-MM-DD to write that week. Leave empty for the coming Thursday.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  actions: read     # lets the backup run see whether the main run already worked
   id-token: write   # lets this run prove to the website which workflow it is
 
 concurrency:
@@ -20,32 +30,49 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
+      # The backup run (three hours after the main one) only does anything if the main run did not work.
+      - name: Skip the backup run if the main run already worked
+        id: gate
+        if: github.event_name == 'schedule' && github.event.schedule == '17 4 * * 4'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api -X GET 'repos/${{ github.repository }}/actions/workflows/generate-newsletter.yml/runs' -f status=success -f "created=>$since" -f per_page=5 --jq '.total_count' || echo 0)
+          echo "successful runs in the last 6 hours: $n"
+          if [ "${n:-0}" -gt 0 ] 2>/dev/null; then echo 'skip=true' >> "$GITHUB_OUTPUT"; fi
+
       - name: Checkout repo
+        if: steps.gate.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python
+        if: steps.gate.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: steps.gate.outputs.skip != 'true'
         run: |
-          pip install requests python-dotenv beautifulsoup4
+          pip install -r automation/requirements.txt
 
       - name: Generate newsletter
+        if: steps.gate.outputs.skip != 'true'
         env:
+          NEWSLETTER_ISSUE_DATE: ${{ github.event.inputs.issue_date }}
           NEWSLETTER_OUTPUT_DIR: ${{ runner.temp }}/draft
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-          EVENTBRITE_API_TOKEN: ${{ secrets.EVENTBRITE_API_TOKEN }}
-          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
         run: |
           cd automation
           python generate_newsletter.py
 
       # This log is public: print the website's reply, never the draft or the token.
       - name: Hand the draft to the website
+        if: steps.gate.outputs.skip != 'true'
         env:
           DRAFT_DIR: ${{ runner.temp }}/draft
         run: |
