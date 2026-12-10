@@ -402,14 +402,18 @@ function previewList(title: string, items: string[]): string {
   return previewSection(title, `<ul>${items.map((item) => `<li>${siteText(item)}</li>`).join("")}</ul>`);
 }
 
-function previewImage(image: { src: string; alt: string } | undefined, siteUrl: string): string {
-  if (!image) return "";
+function imageBody(image: { src: string; alt: string }, siteUrl: string): string {
   const alt = escapeText(dashes(image.alt));
   if (!isSafeUrl(image.src)) {
-    return previewSection("Image", `<p style="word-break: break-all;"><em>Left out of the website, its address is not an https link: ${alt} (${escapeText(image.src)})</em></p>`);
+    return `<p style="word-break: break-all;"><em>Left out of the website, its address is not an https link: ${alt} (${escapeText(image.src)})</em></p>`;
   }
   const src = escapeText(image.src.startsWith("/") ? siteUrl + image.src : image.src);
-  return previewSection("Image", `<img src="${src}" alt="${alt}" style="width: 100%; border-radius: 12px; display: block;" /><p><em>${alt}</em></p>`);
+  return `<img src="${src}" alt="${alt}" style="width: 100%; border-radius: 12px; display: block;" /><p><em>${alt}</em></p>`;
+}
+
+function previewImage(image: { src: string; alt: string } | undefined, siteUrl: string): string {
+  if (!image) return "";
+  return previewSection("Image", imageBody(image, siteUrl));
 }
 
 // Everything that goes online with the issue but is not in the email, in the
@@ -440,7 +444,9 @@ function websiteOnly(parsed: ParsedNewsletter, siteUrl: string): string {
   parts.push(previewList("Marv's Tampa Pro Tips", parsed.proTips.map((tip) => tip.text)));
   parts.push(previewImage(parsed.images[0], siteUrl));
   parts.push(previewList("Hidden Gems", parsed.hiddenGems));
-  parts.push(previewImage(parsed.images[1], siteUrl));
+  // With a Community Pick, the second picture is that person's photo and sits inside the pick,
+  // between the heading and the text. Without one it stands alone, as before.
+  if (parsed.communityPickBody.length === 0) parts.push(previewImage(parsed.images[1], siteUrl));
 
   if (parsed.communityPickBody.length > 0) {
     const paragraphs = parsed.communityPickBody
@@ -454,7 +460,8 @@ function websiteOnly(parsed: ParsedNewsletter, siteUrl: string): string {
       )
       .join("");
     const title = parsed.communityPickTitle ? `<p><em>${escapeText(dashes(parsed.communityPickTitle))}</em></p>` : "";
-    parts.push(previewSection("⭐ Community Pick", title + paragraphs));
+    const photo = parsed.images[1] ? imageBody(parsed.images[1], siteUrl) : "";
+    parts.push(previewSection("⭐ Community Pick", title + photo + paragraphs));
   }
 
   parts.push(previewList("New in Town", parsed.localBusiness));
