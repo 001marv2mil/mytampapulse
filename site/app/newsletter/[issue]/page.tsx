@@ -425,15 +425,15 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
             </section>
           )}
 
-          {/* Image 2 — sits directly above Community Pick, no divider so it flows into the story */}
-          {imageTwo && (
+          {/* Image 2 — with a Community Pick it is that person's photo and sits inside the pick, between the heading and the text; without a pick it stands alone */}
+          {imageTwo && newsletter.communityPickBody.length === 0 && (
             <div className="mb-6 rounded-2xl overflow-hidden shadow-sm">
               <img src={imageTwo.src} alt={imageTwo.alt} className="w-full h-56 sm:h-72 object-cover" />
               {imageTwo.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageTwo.alt)}</p>}
             </div>
           )}
 
-          {imageTwo && newsletter.communityPickBody.length > 0 ? null : <hr className="border-gray-200 mb-10" />}
+          <hr className="border-gray-200 mb-10" />
 
           {/* Community Pick */}
           {newsletter.communityPickBody.length > 0 && (
@@ -441,6 +441,12 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
               <h2 className="font-heading text-2xl font-bold text-gray-900 mb-1">⭐ Community Pick</h2>
               {newsletter.communityPickTitle && (
                 <p className="text-gray-400 text-sm mb-6">{stripEmDashes(newsletter.communityPickTitle)}</p>
+              )}
+              {imageTwo && (
+                <div className="mb-6 rounded-2xl overflow-hidden shadow-sm">
+                  <img src={imageTwo.src} alt={imageTwo.alt} className="w-full h-64 sm:h-80 object-cover object-[center_30%]" />
+                  {imageTwo.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageTwo.alt)}</p>}
+                </div>
               )}
               <div className="space-y-4 border-l-2 border-pulse-orange/40 pl-5">
                 {newsletter.communityPickBody.map((para, i) => {
