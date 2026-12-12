@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
-  // Prevent clickjacking (SAMEORIGIN so our own pages can iframe /venue-map.html)
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  // Prevent clickjacking. Framing is limited by frame-ancestors below: our own pages (they iframe
+  // /venue-map.html) and the founders' HQ app (its Website tab shows the live site). X-Frame-Options
+  // cannot name a second site, so it is not sent and frame-ancestors does the job.
   // Stop MIME type sniffing
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Force HTTPS for 1 year
@@ -23,7 +24,7 @@ const securityHeaders = [
       "connect-src 'self' https://*.supabase.co https://api.resend.com https://graph.facebook.com https://www.facebook.com https://connect.facebook.net",
       // 'self' for venue-map.html, YouTube for audio player, Google for the ticket-page map embed
       "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com",
-      "frame-ancestors 'self'",
+      "frame-ancestors 'self' https://tampa-pulse-hq.tampapulse.workers.dev",
     ].join("; "),
   },
 ];
@@ -61,8 +62,14 @@ const nextConfig: NextConfig = {
       afterFiles: [
         // Ticket page is the static site cloned from cyphr10/all-white-rnb
         { source: "/all-white-party", destination: "/all-white-rnb/index.html" },
+        // Photos in articles that were approved in HQ are served by HQ (public, cached for a year)
+        { source: "/media/:path*", destination: "https://tampa-pulse-hq.tampapulse.workers.dev/media/:path*" },
       ],
-      fallback: [],
+      // Last resort, after every real page and file: a one-segment address may be an article that
+      // was approved in HQ. The route answers 404 when it is not one.
+      fallback: [
+        { source: "/:slug([a-z0-9][a-z0-9-]{2,100})", destination: "/api/hq-article/:slug" },
+      ],
     };
   },
 };
