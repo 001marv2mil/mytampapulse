@@ -471,7 +471,7 @@ function websiteOnly(parsed: ParsedNewsletter, siteUrl: string): string {
   parts.push(previewImage(parsed.images[2], siteUrl));
 
   return `
-  <div class="container" style="margin-top: 24px;">
+  <div class="container" id="website-version" style="margin-top: 24px;">
     <div class="header" style="background: #1a1a1a;">
       <div class="header-sub">Only on the website. These parts are not in the email.</div>
     </div>${parts.join("")}
@@ -509,12 +509,18 @@ export function renderPreview(
     <p style="margin: 0 0 8px; font-size: 15px; font-weight: 800;">Preview of Issue #${issue.number}. Subject: ${escapeText(parsed.title)}</p>${leftOut}
     <p style="margin: 0 0 8px;">${approves}</p>
     <p style="margin: 0 0 8px;">Last day it can be sent: <strong>${lastSendDay(issue.issueDate)}</strong>. If nobody approves, nothing is sent.</p>
-    <p style="margin: 0; color: #bbb;">Below is the email as it will arrive (with sample referral and unsubscribe links), then the parts that only appear on the website.</p>
+    <p style="margin: 0 0 8px; color: #bbb;">Below is the email as it will arrive (with sample referral and unsubscribe links), then the parts that only appear on the website.</p>
+    <p style="margin: 0; color: #bbb;">In the real email, Read the Full Issue opens the issue on the site for that subscriber. The page goes online when you approve, so in this preview the button jumps down to the website part.</p>
   </div>`;
+
+  // The email's button points at the issue page, which only exists once the issue is approved,
+  // and its token is a sample. In the preview it jumps to the website part below instead (a test fails if the button changes).
+  const sampleButton = `<a href="${siteUrl}/api/auth/sub?token=preview-token&to=/newsletter/${issue.number}" class="cta-btn">`;
 
   // Function replacements: issue text may contain "$", which a plain replacement
   // string would treat as a pattern.
   return email
+    .replace(sampleButton, () => `<a href="#website-version" target="_self" class="cta-btn">`)
     .replace("<head>", () => `<head>\n  <base target="_blank">`)
     .replace("<body>", () => `<body>${note}`)
     .replace("</body>", () => `${websiteOnly(parsed, siteUrl)}\n</body>`);
