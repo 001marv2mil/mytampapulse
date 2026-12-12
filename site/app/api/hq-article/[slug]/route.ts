@@ -1,4 +1,4 @@
-import { SLUG_RE } from "@/lib/hq-articles";
+import { SLUG_RE, withWorkingHeroImage } from "@/lib/hq-articles";
 import { livePage } from "@/lib/hq-articles-store";
 
 // Serves an article that was approved in HQ. next.config.ts sends any one-segment address
@@ -7,8 +7,8 @@ import { livePage } from "@/lib/hq-articles-store";
 export const dynamic = "force-dynamic";
 
 const HTML = "text/html; charset=utf-8";
-// A short shared cache: a page taken down in HQ is gone within a minute or two.
-const LIVE_CACHE = "public, s-maxage=60, stale-while-revalidate=300";
+// A short shared cache: a page taken down in HQ is gone within about a minute and a half.
+const LIVE_CACHE = "public, s-maxage=60, stale-while-revalidate=30";
 
 const notFound = () =>
   new Response(
@@ -23,7 +23,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
   try {
     const html = await livePage(slug);
     if (!html) return notFound();
-    return new Response(html, { headers: { "content-type": HTML, "cache-control": LIVE_CACHE } });
+    return new Response(withWorkingHeroImage(slug, html), { headers: { "content-type": HTML, "cache-control": LIVE_CACHE } });
   } catch (err) {
     console.error("HQ article page error:", err);
     // Not cached: the page may be fine a moment later.
