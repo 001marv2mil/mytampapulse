@@ -1,6 +1,10 @@
 import { MetadataRoute } from 'next'
+import { liveArticles } from '@/lib/hq-articles-store'
 
 const BASE_URL = 'https://mytampapulse.com'
+
+// Articles approved in HQ come and go, so the list is rebuilt hourly.
+export const revalidate = 3600
 
 const NEIGHBORHOODS = [
   'ybor-city','hyde-park','channelside','seminole-heights','south-tampa',
@@ -24,8 +28,15 @@ const FAQ_SLUGS = [
   'st-pete-things-to-do'
 ]
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
+
+  // A database hiccup must never take the sitemap down: leave the articles out until the next rebuild.
+  const hqArticlePages: MetadataRoute.Sitemap = await liveArticles()
+    .then((rows) => rows.map(a => ({
+      url: `https://www.mytampapulse.com/${a.slug}`, lastModified: new Date(a.updated_at), changeFrequency: 'weekly' as const, priority: 0.7
+    })))
+    .catch(() => [])
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE_URL, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
@@ -57,5 +68,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${BASE_URL}/faq/${slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.7
   }))
 
-  return [...staticPages, ...neighborhoodPages, ...neighborhoodCategoryPages, ...neighborhoodFAQPages, ...guidePages, ...faqPages]
+  return [...staticPages, ...hqArticlePages, ...neighborhoodPages, ...neighborhoodCategoryPages, ...neighborhoodFAQPages, ...guidePages, ...faqPages]
 }
