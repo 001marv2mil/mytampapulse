@@ -22,7 +22,7 @@ export const MAX_HTML_CHARS = 600_000;
 export const RESERVED_SLUGS = new Set([
   "admin", "advertise", "all-white-party", "all-white-rnb", "api", "archive", "black-mask", "community",
   "components", "dinner-club", "email-preview", "events", "events-guide", "faq", "guestlist", "guestlist-lobby",
-  "guide", "guides", "hidden-gems", "home", "join", "matilde-mexican-steakhouse-tampa-riverwalk", "media",
+  "guestlistlobby", "guide", "guides", "hidden-gems", "home", "join", "matilde-mexican-steakhouse-tampa-riverwalk", "media",
   "newsletter", "pulse-plus", "resubscribe", "robots", "share", "shaqs-big-chicken-citrus-park", "sitemap",
   "tampa", "thank-you", "tickets", "unsubscribe", "venue-map",
 ]);
@@ -71,4 +71,21 @@ export function prepareArticleHtml(slug: string, html: unknown): Prepared {
     }
   }
   return { ok: true, html: out };
+}
+
+/**
+ * HQ's pages name their share image /<slug>/img/hero-d.jpg (and hero-m.jpg), a folder that only exists for
+ * the hand-made pages. HQ keeps the photo itself under /media/aimg/, which the site passes through, so on
+ * the live site the share preview and the Google structured-data image would both be dead links. This points
+ * those two names at the page's own hero photo (the one marked fetchpriority="high").
+ * It runs when the page is served, so pages that are already live are fixed too. A page without a
+ * recognisable hero photo is returned unchanged.
+ */
+export function withWorkingHeroImage(slug: string, html: string): string {
+  if (!SLUG_RE.test(slug)) return html;
+  const heroTag = html.match(/<img\b[^>]*\bfetchpriority="high"[^>]*>/i)?.[0];
+  const hero = heroTag?.match(/\bsrc="(\/media\/aimg\/[a-z0-9]+\.(?:jpe?g|png|webp))"/i)?.[1];
+  if (!hero) return html;
+  const missing = new RegExp(`${SITE_ORIGIN.replace(/\./g, "\\.")}/${slug}/img/hero-[dm]\\.(?:jpe?g|png|webp)`, "gi");
+  return html.replace(missing, `${SITE_ORIGIN}${hero}`);
 }
