@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { articleUrl, MAX_HTML_CHARS, prepareArticleHtml, slugProblem } from "../../site/lib/hq-articles.ts";
+import { articleUrl, MAX_HTML_CHARS, prepareArticleHtml, slugProblem, withWorkingHeroImage } from "../../site/lib/hq-articles.ts";
 
 // A page shaped like the ones HQ builds: canonical address, links to other articles in the HQ
 // preview form, signup forms whose endpoint is empty in the preview.
@@ -66,10 +66,46 @@ Deno.test("page names: one lowercase segment, never one the site already uses", 
   for (const bad of ["", "ab", "Has-Capitals", "a/b", "../etc", "with space", "-leading", "x".repeat(150), 42, null, undefined]) {
     assert.ok(slugProblem(bad), `should refuse ${String(bad)}`);
   }
-  for (const reserved of ["admin", "api", "newsletter", "guides", "faq", "tampa", "shaqs-big-chicken-citrus-park", "media"]) {
+  for (const reserved of ["admin", "api", "newsletter", "guides", "faq", "tampa", "shaqs-big-chicken-citrus-park", "media", "guestlist-lobby", "guestlistlobby"]) {
     assert.match(slugProblem(reserved) ?? "", /already used/);
   }
   assert.match(refused("newsletter", page("newsletter")), /already used/);
+});
+
+// The head and hero of a page the way HQ builds it: share and structured-data images in a folder that does not exist
+// on the live site, and the real photo under /media/aimg.
+const withHero = (slug: string, heroTag = `<img src="/media/aimg/00535e2e5c663340e997df33.jpg" alt="Hero" width="1200" height="900" fetchpriority="high">`) =>
+  `<!doctype html><html><head><link rel="canonical" href="${articleUrl(slug)}"><meta property="og:image" content="${articleUrl(slug)}/img/hero-d.jpg">` +
+  `<script type="application/ld+json">{"image":["${articleUrl(slug)}/img/hero-d.jpg","${articleUrl(slug)}/img/hero-m.jpg"]}</script></head>` +
+  `<body><img src="/media/aimg/ff86e66af043c9912671d359.png" alt="Logo">${heroTag}</body></html>`;
+
+Deno.test("share and structured-data images point at the page's own hero photo, not a folder that does not exist", () => {
+  const slug = "manatee-viewing-center";
+  const out = withWorkingHeroImage(slug, withHero(slug));
+  const photo = "https://www.mytampapulse.com/media/aimg/00535e2e5c663340e997df33.jpg";
+  assert.match(out, new RegExp(`<meta property="og:image" content="${photo.replace(/\./g, "\\.")}">`));
+  assert.match(out, new RegExp(`"image":\\["${photo.replace(/\./g, "\\.")}","${photo.replace(/\./g, "\\.")}"\\]`));
+  assert.doesNotMatch(out, /\/img\/hero-/);
+  assert.match(out, /<img src="\/media\/aimg\/ff86e66af043c9912671d359\.png" alt="Logo">/, "the logo and the body are untouched");
+  assert.equal(withWorkingHeroImage(slug, out), out, "running it again changes nothing");
+});
+
+Deno.test("the hero is found whichever order its attributes are in", () => {
+  const slug = "manatee-viewing-center";
+  const out = withWorkingHeroImage(slug, withHero(slug, `<img fetchpriority="high" width="1200" alt="Hero" src="/media/aimg/abc123.webp">`));
+  assert.match(out, /og:image" content="https:\/\/www\.mytampapulse\.com\/media\/aimg\/abc123\.webp"/);
+});
+
+Deno.test("a page with no recognisable hero photo, or other pages' images, is left exactly as it is", () => {
+  const slug = "manatee-viewing-center";
+  const none = withHero(slug, `<img src="/media/aimg/abc.jpg" alt="Not marked as the hero">`);
+  assert.equal(withWorkingHeroImage(slug, none), none);
+  const offsite = withHero(slug, `<img src="https://elsewhere.example/hero.jpg" alt="x" fetchpriority="high">`);
+  assert.equal(withWorkingHeroImage(slug, offsite), offsite);
+  const other = withHero(slug);
+  const mixed = other.replace(`${articleUrl(slug)}/img/hero-m.jpg`, `${articleUrl("another-page")}/img/hero-m.jpg`);
+  assert.match(withWorkingHeroImage(slug, mixed), /another-page\/img\/hero-m\.jpg/, "only this page's own folder is rewritten");
+  assert.equal(withWorkingHeroImage("../bad", other), other);
 });
 
 Deno.test("anything that is not one complete, reasonably sized web page is refused", () => {
