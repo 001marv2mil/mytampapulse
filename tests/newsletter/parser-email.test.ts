@@ -227,6 +227,17 @@ Deno.test("the preview holds the email and every website-only section", async ()
   assert.ok(!/<script/i.test(preview));
 });
 
+Deno.test("in the preview the Read the Full Issue button jumps to the website part, the real email keeps its link", async () => {
+  const built = await buildIssue(row(FULL_ISSUE), SITE);
+  const preview = built.previewHtml;
+  assert.ok(preview.includes(`<a href="#website-version" target="_self" class="cta-btn">Read the Full Issue`));
+  assert.ok(preview.includes(`id="website-version"`));
+  assert.ok(!preview.includes("token=preview-token&to=/newsletter/49"));
+  // The email that really goes out still opens the issue with the subscriber's own link.
+  const mail = email(FULL_ISSUE);
+  assert.ok(mail.includes(`/api/auth/sub?token=`));
+  assert.ok(!mail.includes("#website-version"));
+});
 Deno.test("dollar signs in issue text survive the preview", async () => {
   const text = "Deals $& $' $1 $$ tonight";
   const built = await buildIssue(row(FULL_ISSUE.replace("CIVICMARK park cleanup", () => text)), SITE);
