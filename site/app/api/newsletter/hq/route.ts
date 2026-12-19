@@ -6,7 +6,7 @@ import { supabaseStore } from "@/lib/newsletter-store";
 import { isValidEmail } from "@/lib/security";
 
 // The only way the newsletter is previewed, tested or sent. HQ calls it:
-//   GET   the draft waiting for approval
+//   GET   the draft waiting for approval, and how many are subscribed
 //   POST  {action:"send", id, hash, approved_by}  after a founder approved it
 //   POST  {action:"test", id, to}                 one copy to one address
 // Replies carry content and counts, never a subscriber's address.
@@ -66,12 +66,24 @@ function internalError(err: unknown) {
   return NextResponse.json({ error: "Internal error" }, { status: 500 });
 }
 
+// HQ shows this number. Null when it cannot be counted: a missing number must
+// not hold back the draft.
+async function subscriberCount(): Promise<number | null> {
+  try {
+    return await supabaseStore.activeCount();
+  } catch (err) {
+    console.error("Newsletter HQ route could not count subscribers:", err);
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const refused = refusal(req);
   if (refused) return refused;
 
   try {
-    return NextResponse.json({ draft: await currentDraft(dependencies()) });
+    const subscribers = await subscriberCount();
+    return NextResponse.json({ draft: await currentDraft(dependencies()), subscribers });
   } catch (err) {
     return internalError(err);
   }
