@@ -29,6 +29,18 @@ const securityHeaders = [
   },
 ];
 
+// The full issue page (app/newsletter/[issue]/read/route.ts) shows the issue's pictures from any https
+// address, which the site-wide policy above does not allow, and it needs no scripts at all. This is the
+// same text as READ_PAGE_CSP in lib/newsletter-read.ts (a test keeps the two equal).
+const readPageCsp = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src https: data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -41,6 +53,18 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      // Only for the full issue page. A header listed later replaces an earlier one of the same name
+      // (the route's own copy would be dropped, because the earlier one is already on the response),
+      // so just these two change there; every other security header above still applies.
+      // Any segment matches, not only digits: a percent-encoded number such as /newsletter/%35%32/read
+      // reaches the same route, and the route checks the number itself.
+      {
+        source: "/newsletter/:issue/read",
+        headers: [
+          { key: "Content-Security-Policy", value: readPageCsp },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
       },
     ];
   },
