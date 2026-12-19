@@ -13,7 +13,7 @@
 //   - Otherwise only a published issue, only for an active subscriber (the sp_token
 //     cookie). Everyone else is sent to the existing page, which has the gate.
 import { Buffer } from "node:buffer";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { parseIssue, renderFullIssueHTML } from "./newsletter-email";
 import { isMockMarkdown, type PublishedIssue } from "./newsletter-parser";
 
@@ -32,15 +32,67 @@ const MAX_TOKEN_CHARS = 100;
 const MAX_COOKIE_CHARS = 200;
 const TOKEN_FORMAT = /^([1-9][0-9]{0,15})\.([0-9a-f]{64})$/;
 
+// ── The reading-progress bar ─────────────────────────────────────────
+//
+// A thin bar fixed to the very top of the window that fills from left to right as the
+// reader scrolls, and is full at the very bottom of the page. Only the page wrapper
+// (wrapReadPage) puts it in, never the issue's text, and it is only on the issue's
+// own web page: not in the email, not on the older /newsletter/<n> page, not on the
+// "Preview link expired" page.
+//
+// It needs one small script, because the CSS-only way (scroll-driven animations)
+// does not work in every browser our readers use (older iPhones, in-app browsers).
+// The page's policy lets that one script run by its hash (see READ_PAGE_CSP) and
+// nothing else: no 'unsafe-inline', no nonce. The text is on ONE line on purpose, so
+// that converting line endings can never change its hash, and it is plain old
+// JavaScript (var and function, nothing newer) so an old iPhone can run it.
+//
+// What it does, in plain words:
+//   - finds the bar and its fill by their ids, and does nothing if either is missing;
+//   - works out how far the reader is: how far the page is scrolled, divided by how
+//     far it CAN scroll (the page's height minus the window's height), kept between
+//     0 and 1, and exactly 1 within 2 pixels of the bottom (some phones stop a pixel
+//     short of the end);
+//   - sets the fill's width with transform: scaleX(), which is smooth and cheap, and
+//     shows the bar only when the page can scroll at all (a page that fits the window
+//     has nothing to count down, so the bar stays hidden, and it stays hidden for
+//     good if the script cannot run);
+//   - does that work at most once per screen refresh (requestAnimationFrame, or a
+//     16 ms timer in a browser without it) however many events come in;
+//   - starts it when the page is scrolled or resized or turned, when the page has
+//     loaded or comes back from the back button, when any picture finishes loading
+//     or fails (the page gets taller or shorter as the photos arrive: load and error
+//     events do not bubble, so they are caught on the way down to the picture), and
+//     whenever the page's own height changes (ResizeObserver, where there is one);
+//   - catches every error, so it can never break the page. It makes no requests, and
+//     it does not touch storage or cookies.
+// Nothing here moves by itself, so there is nothing for "reduce motion" to turn off:
+// the fill only follows the reader's own scrolling, and has no transition.
+/** The script's text exactly as it sits between the script tags (the hash below is made from this very string). */
+export const READ_PROGRESS_SCRIPT =
+  '(function(){try{var d=document,w=window,e=d.documentElement,b=d.getElementById("tp-read-progress"),f=d.getElementById("tp-read-fill"),n=0;if(!b||!f)return;var g=function(){n=0;try{var y=w.pageYOffset||e.scrollTop||0,m=Math.max(e.scrollHeight,d.body?d.body.scrollHeight:0)-(w.innerHeight||e.clientHeight||0),p=m>1?y/m:0;if(!(p>0))p=0;if(p>1||(m>1&&y>0&&m-y<2))p=1;p=Math.round(p*1e4)/1e4;f.style.webkitTransform=f.style.transform="scaleX("+p+")";b.style.visibility=m>1?"visible":"hidden"}catch(x){}};var u=function(){if(n)return;n=1;try{if(w.requestAnimationFrame)w.requestAnimationFrame(g);else w.setTimeout(g,16)}catch(x){n=0}};u();w.addEventListener("scroll",u,{passive:true});w.addEventListener("resize",u);w.addEventListener("orientationchange",u);w.addEventListener("load",u);w.addEventListener("pageshow",u);d.addEventListener("DOMContentLoaded",u);d.addEventListener("load",u,true);d.addEventListener("error",u,true);if(w.ResizeObserver){var r=new w.ResizeObserver(u);r.observe(e);if(d.body)r.observe(d.body)}}catch(x){}})();';
+
+/** The policy's name for the script: 'sha256-' and the base 64 of the SHA-256 of the script text. Made here, from the text above, so the two can never drift apart. */
+export const READ_PROGRESS_SCRIPT_SOURCE = `'sha256-${createHash("sha256").update(READ_PROGRESS_SCRIPT, "utf8").digest("base64")}'`;
+
+/**
+ * The bar, its fill and the script, as wrapReadPage puts them right after <body>.
+ * The bar is decorative (aria-hidden), so a screen reader never hears about it.
+ */
+export const READ_PROGRESS_HTML =
+  `\n<div id="tp-read-progress" aria-hidden="true"><div id="tp-read-fill"></div></div>\n<script>${READ_PROGRESS_SCRIPT}</script>`;
+
 /**
  * What the page is allowed to load: its own inline styles, pictures from any https
  * address (the issue's pictures come from several sites) and data, and nothing
- * else. No scripts, no forms, no framing. next.config.ts sends the same text for
- * this one address, because the site-wide policy is narrower; a test keeps the two
- * the same.
+ * else. No forms, no framing, and no scripts except the one progress-bar script
+ * above, named by its hash. next.config.ts sends the same text for this one
+ * address, because the site-wide policy is narrower; a test keeps the two the same
+ * (and checks the hash against the script that is really in the page).
  */
 export const READ_PAGE_CSP = [
   "default-src 'none'",
+  `script-src ${READ_PROGRESS_SCRIPT_SOURCE}`,
   "style-src 'unsafe-inline'",
   "img-src https: data:",
   "base-uri 'none'",
@@ -219,23 +271,37 @@ function previewEndNote(): string {
 // finger-sized tap area; they are found by where they sit, the links in the last
 // paragraph of the last row of the column, and not by their addresses, so it works
 // whatever the site address looks like (trailing slash, www or not, localhost).
+// The last three rules are the reading-progress bar: 4 px tall, across the very top
+// of the window, above everything (a preview's yellow notice included; the notice has
+// 10 px of empty space above its words, so the bar never covers any of them), and it
+// never takes a tap or a click. It starts hidden and the script shows it once the page
+// can scroll. Its fill is the brand's dark orange (RUST in newsletter-email.ts, 4.6 to 1
+// against the page's #E9E3DA, where the bright orange has only 2.4 to 1) on a pale track,
+// and it is left out of a printout.
 const WEB_STYLE = `<style>
 @media (min-width:640px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }
 table[bgcolor="#E9E3DA"] > tbody > tr > td > table > tbody > tr:last-child > td > div > p:last-child > a { display:inline-block; padding:12px 8px; }
+#tp-read-progress { position:fixed; top:0; left:0; width:100%; height:4px; z-index:2147483647; pointer-events:none; visibility:hidden; background:rgba(20,24,43,.16); }
+#tp-read-fill { width:100%; height:100%; background:#B93417; transform:scaleX(0); transform-origin:0 50%; will-change:transform; }
+@media print { #tp-read-progress { display:none !important; } }
 </style>`;
 
 /**
  * Dresses the email layout as a web page: it must not be indexed, its tab says
  * which issue it is, it gets the web-only styles, and a private preview has its bar
- * right after <body> and its end note right before </body>. Function replacements
- * throughout: the issue's text may contain "$&" or "$1", which a plain replacement
- * string would treat as patterns.
+ * right after <body> and its end note right before </body>. With progress: true the
+ * reading-progress bar and its script come right after <body> too (after a preview's
+ * bar, which they never move: the bar is fixed to the window, so where it sits in the
+ * page makes no difference). They are made here from constants and never from the
+ * issue's text. Function replacements throughout: the issue's text may contain "$&"
+ * or "$1", which a plain replacement string would treat as patterns.
  */
-export function wrapReadPage(html: string, parts: { title: string; bar?: string; end?: string }): string {
+export function wrapReadPage(html: string, parts: { title: string; bar?: string; end?: string; progress?: boolean }): string {
   const withTitle = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeText(parts.title)}</title>`);
   const withRobots = withTitle.replace("<head>", () => `<head>\n  <meta name="robots" content="noindex, nofollow">`);
   const withStyle = withRobots.replace("</head>", () => `  ${WEB_STYLE}\n</head>`);
-  const withBar = parts.bar ? withStyle.replace("<body>", () => `<body>${parts.bar}`) : withStyle;
+  const top = `${parts.bar || ""}${parts.progress ? READ_PROGRESS_HTML : ""}`;
+  const withBar = top ? withStyle.replace("<body>", () => `<body>${top}`) : withStyle;
   if (!parts.end) return withBar;
   const close = withBar.lastIndexOf("</body>");
   return close < 0 ? `${withBar}\n${parts.end}` : `${withBar.slice(0, close)}${parts.end}\n${withBar.slice(close)}`;
@@ -307,8 +373,9 @@ function page(siteUrl: string, issueNumber: number, parsed: ReturnType<typeof pa
   );
   const title = pageTitle(issueNumber, parsed);
   // A subscriber's page has no bar, no end note and the plain title. A preview has all three.
-  if (!preview) return wrapReadPage(html, { title });
-  return wrapReadPage(html, { title: preview.draft ? `Draft: ${title}` : title, bar: previewBar(preview.bar), end: previewEndNote() });
+  // Both have the reading-progress bar (the expired page and the email do not: they never come through here).
+  if (!preview) return wrapReadPage(html, { title, progress: true });
+  return wrapReadPage(html, { title: preview.draft ? `Draft: ${title}` : title, bar: previewBar(preview.bar), end: previewEndNote(), progress: true });
 }
 
 /**
