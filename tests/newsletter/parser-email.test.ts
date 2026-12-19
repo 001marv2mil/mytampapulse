@@ -187,34 +187,40 @@ Deno.test("an ampersand or angle bracket in the text shows as itself in the emai
   assert.ok(!/&amp;(amp|gt|lt);/.test(html));
 });
 
-Deno.test("the preview holds the email and every website-only section", async () => {
+Deno.test("the email holds every section, and the preview claims nothing is only on the website", async () => {
   const built = await buildIssue(row(FULL_ISSUE), SITE);
   const preview = built.previewHtml;
   const mail = email(FULL_ISSUE);
   assert.equal(built.subject, "Issue #49");
   assert.equal(built.preheader, "December 04th to December 10th, 2026");
 
-  const websiteOnly = [
-    "RECAPMARK",
-    "Trust me on this one.",
-    "photo-one",
-    "photo-two",
-    "photo-three",
-    "Check these numbers",
-    "Morning fog, then sunny",
-    // Marv's Pro Tips show without bold, as the issue page shows them.
-    "Jazz on the Lawn at Armature Works, Sunday December 06 at 3:00 PM",
-    "Oldsmar Sunday flea market",
-    "The kind of thing that reminds you",
-    "NEWTOWNMARK",
-    "CIVICMARK",
-    "UPCOMINGMARK",
-    "<strong>Seminole Heights Art Night</strong>, Friday December 04 @ Florida Avenue",
-  ];
-  for (const part of websiteOnly) {
+  for (
+    const part of [
+      "RECAPMARK",
+      "Morning fog, then sunny",
+      "<strong>Jazz on the Lawn</strong> at Armature Works, Sunday December 06 at 3:00 PM",
+      "Seminole Heights food crawl",
+      "Ybor City coffee tuck",
+      "Oldsmar Sunday flea market",
+      "NEWTOWNMARK",
+      "CIVICMARK",
+      "UPCOMINGMARK",
+      "Seminole Heights Art Night</div>",
+      "Friday December 04</b> @ Florida Avenue",
+      "photo-one",
+      "photo-two",
+      "photo-three",
+      "Trust me on this one.",
+      "The kind of thing that reminds you",
+    ]
+  ) {
+    assert.ok(mail.includes(part), `the email is missing ${part}`);
     assert.ok(preview.includes(part), `preview is missing ${part}`);
-    assert.ok(!mail.includes(part), `the email should not carry ${part}`);
   }
+  assert.ok(!/only on the website|only appear on the website|more in the full issue/i.test(preview));
+  // The warning about made-up forecasts is for the founder, not the readers.
+  assert.ok(preview.includes("Check these numbers"));
+  assert.ok(!mail.includes("Check these numbers"));
 
   // The email part of the preview is the real email with sample links.
   for (const part of ["TEASERMARK", "WATERMARK", "This Week at a Glance", "Read the Full Issue", "Unsubscribe"]) {
@@ -227,7 +233,36 @@ Deno.test("the preview holds the email and every website-only section", async ()
   assert.ok(!/<script/i.test(preview));
 });
 
-Deno.test("in the preview the Read the Full Issue button jumps to the website part, the real email keeps its link", async () => {
+Deno.test("the sections come in the issue's order, the Community Pick between the Hidden Gems and the Event Roundup", () => {
+  const mail = email(FULL_ISSUE);
+  // First mention of each, so nothing further up (such as the cover) may name the pick.
+  const order = ["In Today's Pulse", "This Week at a Glance", "7-Day Weather Whisper", "On the Water", "Pro Tips", "Digest", "Hidden Gems", "Community Pick", "New in Town", "Event Roundup", "photo-three", "Read the Full Issue", "Unsubscribe"];
+  const at = order.map((part) => mail.indexOf(part));
+  order.forEach((part, i) => assert.ok(at[i] >= 0 && (i === 0 || at[i] > at[i - 1]), `${part} is missing or out of order`));
+});
+
+Deno.test("the issue's own goodbye is in the email that is sent, in place of the stock line", async () => {
+  const stock = "I write this every week"; // the stock line for issue 49 (14 and up rotate)
+  const sent = async (markdown: string) => {
+    const { parsed, previewHtml } = await buildIssue(row(markdown), SITE);
+    return [renderNewsletterHTML(parsed, SITE, `${SITE}/unsubscribe?token=t`, 49, "t", "s", 0), previewHtml];
+  };
+  assert.ok(getMarvSignoff(49).startsWith(stock));
+
+  for (const html of await sent(FULL_ISSUE.replace("Stop reading, start going.", "Stop <b>reading</b>, **start** going."))) {
+    assert.ok(html.includes("That&#39;s the week, Tampa. Stop &lt;b&gt;reading&lt;/b&gt;, <strong>start</strong> going."));
+    assert.ok(html.includes("Marv 🚀"));
+    assert.ok(!html.includes(stock), "two goodbyes");
+    assert.ok(html.indexOf("That&#39;s the week") > html.indexOf("photo-three"));
+  }
+  // An issue that wrote none still gets signed off.
+  for (const html of await sent(FULL_ISSUE.replace(/\nThat's the week[\s\S]*?Marv 🚀\n/, "\n"))) {
+    assert.ok(!html.includes("the week, Tampa"));
+    assert.ok(html.includes(stock));
+  }
+});
+
+Deno.test("in the preview the Read the Full Issue link jumps to the end, the real email keeps its link", async () => {
   const built = await buildIssue(row(FULL_ISSUE), SITE);
   const preview = built.previewHtml;
   assert.ok(preview.includes(`<a href="#website-version" target="_self" class="cta-btn">Read the Full Issue`));
@@ -238,6 +273,33 @@ Deno.test("in the preview the Read the Full Issue button jumps to the website pa
   assert.ok(mail.includes(`/api/auth/sub?token=`));
   assert.ok(!mail.includes("#website-version"));
 });
+Deno.test("the email's layout never rewrites what the issue says", () => {
+  const glance = [
+    "Night Market, December 05, 06 and 07 @ Pier",
+    "Winter Village, skating show on Wednesday December 09",
+    "Jingle Night, free carols on Friday December 04 @ Curtis Hixon Park",
+    "Saturday, December 05: a long day of markets",
+  ].map((line, i) => `${i + 1}. ${line}`).join("\n");
+  const html = email(
+    FULL_ISSUE
+      .replace(/(### This Week at a Glance\n\n)(?:\d\. .*\n?)+/, (_, heading) => `${heading}${glance}\n`)
+      .replace("Tampa's got a lot going on this week.", "**This is a big week for the whole Bay. Do not miss it.** Tampa's busy.")
+      .replace("**Tampa Riverwalk by bike**.", "**Coast Bike** rents")
+      .replace("IMAGEONE sunset", "IMAGEONE sunset. Photo: A. Person, CC BY-SA 4.0."),
+  );
+  for (const kept of [
+    "05, 06 and 07 @ Pier",
+    "Skating show on Wednesday December 09",
+    "Free carols on Friday December 04 @ Curtis Hixon Park",
+    "Saturday, December 05: a long day of markets",
+    "<strong>This is a big week for the whole Bay. Do not miss it.</strong>",
+    "<strong>Coast Bike</strong> rents",
+    `href="https://creativecommons.org/licenses/by-sa/4.0/"`,
+  ]) {
+    assert.ok(html.includes(kept), `the email is missing ${kept}`);
+  }
+});
+
 Deno.test("dollar signs in issue text survive the preview", async () => {
   const text = "Deals $& $' $1 $$ tonight";
   const built = await buildIssue(row(FULL_ISSUE.replace("CIVICMARK park cleanup", () => text)), SITE);
@@ -260,8 +322,8 @@ Deno.test("the hash is repeatable and covers number, date, text, subject and pre
 
   const changed = [
     await buildIssue(row(WRITER_ISSUE.replace("Jazz on the Lawn", "Jazz on the Roof")), SITE),
-    // A change in a section only the website shows.
-    await buildIssue(row(WRITER_ISSUE.replace("Trust me on this one.", "Trust me.")), SITE),
+    // A change far down the issue.
+    await buildIssue(row(WRITER_ISSUE.replace("Oldsmar Sunday flea market", "Oldsmar Saturday flea market")), SITE),
     // A change that shows nowhere in the preview still counts.
     await buildIssue(row(`${WRITER_ISSUE}\n`), SITE),
     await buildIssue(row(WRITER_ISSUE, { issue_date: "2026-12-11" }), SITE),

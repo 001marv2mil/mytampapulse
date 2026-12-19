@@ -110,7 +110,10 @@ Deno.test("a mock says so in the email, the preview and the subject, and a real 
   assert.match(real.previewHtml, /emails it to its subscribers/);
   assert.notEqual(built.hash, real.hash);
 
-  const preview = renderPreview(parseNewsletterMarkdown(49, MOCK_ISSUE), SITE, { number: 49, issueDate: "2026-12-04" });
+  // buildIssue adds one thing to what the parser reads: the goodbye the issue wrote.
+  const closer = "That's the week, Tampa. Stop reading, start going. I'll be back Thursday with more.\n\nMarv 🚀";
+  const read = { ...parseNewsletterMarkdown(49, MOCK_ISSUE), closer };
+  const preview = renderPreview(read, SITE, { number: 49, issueDate: "2026-12-04" });
   assert.equal(preview, built.previewHtml);
 });
 
