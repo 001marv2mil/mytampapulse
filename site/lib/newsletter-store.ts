@@ -213,6 +213,16 @@ export async function getPublishedIssues(): Promise<PublishedIssue[]> {
   }
 }
 
+/** One issue's row (draft text included), for the full-issue page. Null when there is none or the database fails. */
+export async function getIssueRow(issueNumber: number): Promise<IssueRow | null> {
+  try {
+    return await supabaseStore.getIssue(issueNumber);
+  } catch (err) {
+    console.error(`Could not read issue ${issueNumber}:`, err);
+    return null;
+  }
+}
+
 export async function getLatestPublishedNumber(): Promise<number> {
   try {
     const result = await db()

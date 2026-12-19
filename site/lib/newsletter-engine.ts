@@ -3,6 +3,7 @@
 // has no npm or "@/" imports and can be tested on its own.
 import { buildIssue, renderNewsletterHTML } from "./newsletter-email";
 import { isMockMarkdown, parseNewsletterMarkdown } from "./newsletter-parser";
+import { PREVIEW_MS, signPreview } from "./newsletter-read";
 import { expiresAt, proposedAt } from "./newsletter-time";
 
 export const FIRST_ISSUE = 49;
@@ -99,6 +100,12 @@ export interface Deps {
   /** A new random string, used as the send lock's owner. */
   token: () => string;
   siteUrl: string;
+  /**
+   * The key that signs private preview links (the site's NEWSLETTER_SECRET). A test
+   * copy of a real issue then opens the full issue in the browser before it is
+   * approved. Without a key, or under 32 characters, there are no preview links.
+   */
+  previewKey?: string;
 }
 
 /** Reads a list to the end, however many rows the database returns per request. */
@@ -476,6 +483,11 @@ export async function sendTest(deps: Deps, input: { id: string; to: string }): P
   if (deps.now() > expiresAt(row.issue_date)) return { state: "refused", reason: "expired" };
 
   const built = await buildIssue(row, siteUrl);
+  // The issue is not online yet and the test token is nobody's, so the usual link
+  // would land on the archive list. With a key, the test copy's links open a private
+  // preview of the full issue instead, good for a week. A mock is never put online
+  // and never gets one.
+  const previewToken = built.parsed.isMock ? null : signPreview(deps.previewKey, issueNumber, deps.now() + PREVIEW_MS);
   const html = renderNewsletterHTML(
     built.parsed,
     siteUrl,
@@ -483,7 +495,11 @@ export async function sendTest(deps: Deps, input: { id: string; to: string }): P
     issueNumber,
     "test-preview-token",
     "sample-subscriber-id",
-    2
+    2,
+    // Real sends never say they are a test copy.
+    previewToken
+      ? { testCopy: true, fullIssueUrl: `${siteUrl}/newsletter/${issueNumber}/read?pv=${previewToken}` }
+      : { testCopy: true }
   );
 
   let error: SendError | null;

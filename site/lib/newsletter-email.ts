@@ -41,6 +41,8 @@ const BODY_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neu
 const POSTER_FONT = "'Arial Black', 'Segoe UI Black', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 const BOX = `role="presentation" cellpadding="0" cellspacing="0" border="0"`;
 const TABLE = `${BOX} width="100%"`;
+/** How many Week at a Glance lines the clip shows. */
+const CLIP_LINEUP = 6;
 
 type Picture = { src: string; alt: string };
 
@@ -73,10 +75,23 @@ function rule(color: string): string {
   return `<table ${BOX} style="margin: 12px 0 18px;"><tr><td width="64" height="6" bgcolor="${color}" style="width: 64px; height: 6px; background: ${color}; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>`;
 }
 
+// Every link to the full issue opens with exactly this text (the style comes
+// after it), so renderPreview can find all of them and turn them into jumps.
+const FULL_ISSUE_CLASS = "cta-btn";
+function fullIssueLink(url: string): string {
+  return `<a href="${url}" class="${FULL_ISSUE_CLASS}"`;
+}
+
 // A button that keeps its size in Outlook, which ignores padding on links: the
 // cell carries mso-padding-alt there. The colour is repeated inside the link.
 function button(href: string, text: string, background = ORANGE, color = "#ffffff"): string {
   return `<table ${BOX} align="center" style="margin: 0 auto; border-collapse: separate;"><tr><td align="center" bgcolor="${background}" style="background: ${background}; border: 2px solid ${background}; border-radius: 40px; mso-padding-alt: 14px 28px;"><a href="${href}" style="display: inline-block; padding: 13px 26px; font-family: ${BODY_FONT}; font-size: 17px; line-height: 1.3; font-weight: 800; color: ${color}; text-decoration: none;"><span style="color: ${color};">${text}</span></a></td></tr></table>`;
+}
+
+// The one big button of the clip: the whole width of the email, in the same
+// bulletproof table form as button().
+function wideButton(href: string, text: string): string {
+  return `<table ${TABLE} style="border-collapse: separate;"><tr><td align="center" bgcolor="${ORANGE}" style="background: ${ORANGE}; border: 3px solid ${ORANGE}; border-radius: 16px; mso-padding-alt: 22px 16px;">${fullIssueLink(href)} style="display: block; padding: 21px 14px; font-family: ${POSTER_FONT}; font-size: 25px; line-height: 1.2; font-weight: 900; letter-spacing: -0.3px; color: #ffffff; text-decoration: none; text-align: center;"><span class="tp-big" style="color: #ffffff;">${text}</span></a></td></tr></table>`;
 }
 
 // Creative Commons asks for a link to the licence wherever it is named.
@@ -87,7 +102,8 @@ function linkLicence(html: string): string {
 
 // A picture from the issue, edge to edge, with its description (and any photo
 // credit) as the caption. Only pictures that came through shownMedia are handed in.
-function picture(image: Picture | undefined, siteUrl: string): string {
+// In the clip (linkUrl given) tapping the picture opens the full issue.
+function picture(image: Picture | undefined, siteUrl: string, linkUrl?: string): string {
   if (!image) return "";
   const src = escapeText(image.src.startsWith("/") ? siteUrl + image.src : image.src);
   const [about, ...credit] = image.alt.split(/(?=\bPhoto: )/);
@@ -97,8 +113,10 @@ function picture(image: Picture | undefined, siteUrl: string): string {
   const caption = image.alt
     ? block(`<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #ffffff;">${escapeText(about)}${creditText}</p>`, INK, "10px 22px 12px")
     : "";
+  const img = `<img src="${src}" alt="${escapeText(image.alt)}" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: 0;" />`;
+  const shown = linkUrl ? `${fullIssueLink(linkUrl)} style="display: block; border: 0; color: ${INK}; text-decoration: none;">${img}</a>` : img;
   return `
-<tr><td bgcolor="${CREAM}" style="padding: 0; font-family: ${BODY_FONT}; font-size: 14px; line-height: 1.4; color: ${INK};"><img src="${src}" alt="${escapeText(image.alt)}" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: 0;" /></td></tr>${caption}`;
+<tr><td bgcolor="${CREAM}" style="padding: 0; font-family: ${BODY_FONT}; font-size: 14px; line-height: 1.4; color: ${INK};">${shown}</td></tr>${caption}`;
 }
 
 // Unsplash can crop for us; a tall photo would otherwise fill a phone screen and
@@ -137,19 +155,28 @@ function readingBlocks(text: string, enough: number): string[] {
   return blocks;
 }
 
-// The greeting: its first sentence set large, the rest in short paragraphs.
-function greetingBlock(greeting: string): string {
+// The greeting: its first sentence set large, the rest in short paragraphs. The
+// clip keeps the first sentence and one paragraph after it.
+// "Full breakdown below." (or "Details below.") belongs to the whole issue; in the
+// clip the breakdown is a tap away. Only a closing sentence of that kind is changed.
+const HAND_OFF = /(^|[.!?]\s+|\*\*)(?:the )?(?:full )?(?:breakdown|details|rundown) below\.?(\**)\s*$/i;
+const tapAway = (text: string) => text.replace(HAND_OFF, (_, before: string, stars: string) => `${before}The full breakdown is one tap away.${stars}`);
+
+function greetingBlock(greeting: string, clip = false): string {
   const paragraphs = greeting.split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p);
   if (paragraphs.length === 0) return "";
   const [first, ...others] = readingBlocks(paragraphs[0], 30);
   const hasLede = first.length <= 190;
   const rest = hasLede ? [others.join(" "), ...paragraphs.slice(1)] : paragraphs;
+  const ledeText = clip ? tapAway(first) : first;
   const lede = hasLede
-    ? `<p style="margin: 0; font-size: 21px; line-height: 1.4; font-weight: 800; letter-spacing: -0.2px; color: ${INK};">${renderInline(first)}</p>`
+    ? `<p style="margin: 0; font-size: 21px; line-height: 1.4; font-weight: 800; letter-spacing: -0.2px; color: ${INK};">${renderInline(ledeText)}</p>`
     : "";
-  const body = rest
+  const texts = rest
     .filter((p) => p)
-    .flatMap((p) => readingBlocks(p, 170))
+    .flatMap((p) => readingBlocks(p, 170));
+  const shown = clip ? texts.slice(0, 1).map(tapAway) : texts;
+  const body = shown
     .map((p) => `<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: #2B3045;">${renderInline(p)}</p>`)
     .join("");
   return block(lede + body, "#ffffff", "26px 22px 28px");
@@ -179,35 +206,44 @@ function coverBlock(items: string[]): string {
 }
 
 // The person of the week: name in big letters, their photo, then the whole story.
-function communityPickBlock(parsed: ParsedNewsletter, photo: Picture | undefined, siteUrl: string): string {
+// In the clip (fullIssueUrl given) only the first paragraph is told, and a link
+// to the rest of it follows, when there is a rest. The photo is a link too.
+function communityPickBlock(parsed: ParsedNewsletter, photo: Picture | undefined, siteUrl: string, fullIssueUrl?: string): string {
   const paragraphs = parsed.communityPickBody
     .flatMap((part) => part.split(/\n\s*\n/))
     .map((p) => p.trim())
     .filter((p) => p);
   // With no pick written, the picture still shows, on its own. It is nobody's
-  // portrait then, so it is cropped like the others.
-  if (paragraphs.length === 0) return picture(landscape(photo), siteUrl);
+  // portrait then, so it is cropped like the others. The clip leaves it for the
+  // full issue.
+  if (paragraphs.length === 0) return fullIssueUrl ? "" : picture(landscape(photo), siteUrl);
   const name = parsed.communityPickTitle;
   const title = name
     ? `${label("&#9733; Community Pick", INK)}<h2 class="tp-name" style="margin: 0; font-family: ${POSTER_FONT}; font-size: 40px; line-height: 1.08; font-weight: 900; letter-spacing: -1px; text-transform: uppercase; color: #ffffff;">${escapeText(name)}</h2>`
     : heading("&#9733; Community Pick", "#ffffff", 30);
-  const story = paragraphs
+  const told = fullIssueUrl ? paragraphs.slice(0, 1) : paragraphs;
+  const more = fullIssueUrl && paragraphs.length > 1
+    ? `<p style="margin: 16px 0 0; font-size: 17px; line-height: 1.4; font-weight: 800;">${fullIssueLink(fullIssueUrl)} style="color: ${RUST}; text-decoration: underline;">Keep reading about ${name ? escapeText(name) : "the Community Pick"} →</a></p>`
+    : "";
+  const story = told
     .map((p, i) => i === 0
       ? `<p style="margin: 0; font-size: 19px; line-height: 1.55; font-weight: 600; color: ${INK};">${renderInline(p)}</p>`
       : `<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: #2B3045;">${renderInline(p)}</p>`)
-    .join("");
+    .join("") + more;
   return block(title, ORANGE, "24px 22px 20px") +
-    picture(photo, siteUrl) +
+    picture(photo, siteUrl, fullIssueUrl) +
     block(story, CREAM, "24px 22px 28px") +
     stripe(ORANGE, 8);
 }
 
-// The issue's Pro Tip, set apart as a callout.
-function proTipBlock(tip: string): string {
+// The issue's Pro Tip, set apart as a callout. The clip shows its first reading
+// block (a sentence or two, cut at a sentence end); the full issue has all of it.
+function proTipBlock(tip: string, clip = false): string {
   if (!tip) return "";
+  const shown = clip ? readingBlocks(tip, 140)[0] ?? tip : tip;
   return block(
     `<table ${TABLE} style="border-collapse: separate;"><tr><td bgcolor="#FFF1B8" style="background: #FFF1B8; border-left: 8px solid ${ORANGE}; border-radius: 12px; padding: 18px 18px 18px 16px; font-family: ${BODY_FONT};">
-${label("&#128161; Pro Tip", INK)}<p style="margin: 0; font-size: 16px; line-height: 1.65; color: ${INK};">${renderInline(tip)}</p>
+${label("&#128161; Pro Tip", INK)}<p style="margin: 0; font-size: 16px; line-height: 1.65; color: ${INK};">${renderInline(shown)}</p>
 </td></tr></table>`,
     "#ffffff",
     "24px 18px",
@@ -341,9 +377,12 @@ function lineupText(item: string, date: LineDate | null, nowOpen: boolean): stri
 }
 
 // This Week at a Glance, in the issue's own order. Neighbouring lines about the
-// same day share one card.
-function lineupBlock(items: string[], dateRange: string): string {
-  if (items.length === 0) return "";
+// same day share one card. The clip shows only the first lines (limit) and says,
+// in a link to the full issue, how many are left.
+function lineupBlock(all: string[], dateRange: string, clip?: { limit: number; fullIssueUrl: string }): string {
+  if (all.length === 0) return "";
+  const items = all.slice(0, clip ? clip.limit : all.length);
+  const left = all.length - items.length;
   const issue = issueDays(dateRange);
   const cards: { key: string; date: LineDate | null; nowOpen: boolean; picks: string[] }[] = [];
   for (const item of items) {
@@ -369,8 +408,11 @@ ${tile}<td valign="top" style="padding: 12px; font-family: ${BODY_FONT};">${pick
     })
     .join("");
 
+  const rest = clip && left > 0
+    ? `<p style="margin: 16px 0 0; text-align: center; font-size: 15px; line-height: 1.5; font-weight: 800; color: ${RUST};">${fullIssueLink(clip.fullIssueUrl)} style="color: ${RUST}; text-decoration: underline;">+ ${left} more ${left === 1 ? "event" : "events"} in the full issue</a></p>`
+    : "";
   return block(
-    `<div style="padding: 0 8px;">${label("The Lineup", RUST)}${heading("This Week at a Glance")}${rule(ORANGE)}</div><div style="margin-top: -10px;">${list}</div>`,
+    `<div style="padding: 0 8px;">${label("The Lineup", RUST)}${heading("This Week at a Glance")}${rule(ORANGE)}</div><div style="margin-top: -10px;">${list}</div>${rest}`,
     CREAM,
     "28px 14px",
   );
@@ -460,32 +502,136 @@ function roundupBlock(items: string[]): string {
   );
 }
 
-// The whole issue is in the email; this is for whoever would rather read it on
-// the site. renderPreview swaps the link for a jump within the page, so its
-// opening tag stays exactly as written.
-function webLink(fullIssueUrl: string): string {
+// The first bold headline among a section's items ("🎄 **Headline.** Details"), as
+// plain text a little under 70 characters, cut at a word with "…" when it is longer.
+// A section whose items have no bold headline has none.
+const HOOK_LENGTH = 80;
+// A cut never ends on a small joining word ("...without buying a…").
+const DANGLING_WORDS = /(?:\s+(?:a|an|the|and|or|but|of|to|in|on|at|for|with|by|from|as))+$/i;
+function hookOf(items: string[]): string {
+  for (const item of items) {
+    const found = item.match(/^\s*[^\p{L}\p{N}\s*"'([$]*\s*\*\*([^*]+)\*\*/u);
+    const text = found ? found[1].replace(/\s+/g, " ").trim() : "";
+    if (!text) continue;
+    if (text.length <= HOOK_LENGTH) return text;
+    const cut = text.slice(0, HOOK_LENGTH + 1);
+    const space = cut.lastIndexOf(" ");
+    // A word longer than the cut is cut where it stands, whole characters only.
+    const kept = space >= 40 ? cut.slice(0, space) : Array.from(text).slice(0, HOOK_LENGTH).join("");
+    const trimEnd = (value: string) => value.replace(/[\s,;:.\-]+$/, "");
+    return `${trimEnd(trimEnd(kept).replace(DANGLING_WORDS, ""))}…`;
+  }
+  return "";
+}
+
+// The clip tells what else is in the full issue: each section it has, with how
+// much is in it and, under its name, its first headline. A section the issue does
+// not have is not listed. Each row opens the full issue.
+function alsoBlock(parsed: ParsedNewsletter, marvTips: string[], fullIssueUrl: string): string {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const lists: [string, string[], string, string][] = [
+    ["On the Water", parsed.onTheWater ?? [], "update", "updates"],
+    ["Marv's Tampa Pro Tips", marvTips, "tip", "tips"],
+    ["Digest", parsed.digest, "story", "stories"],
+    ["Hidden Gems", parsed.hiddenGems, "gem", "gems"],
+    ["New in Town", parsed.localBusiness, "item", "items"],
+    ["Civic & Community", parsed.civic, "item", "items"],
+    ["Upcoming Features", parsed.upcomingFeatures, "feature", "features"],
+    ["Event Roundup", parsed.eventRoundup, "event", "events"],
+  ];
+  // In the order the full issue has them. The recap and the weather have no hook.
+  const found: [string, string, string][] = [];
+  if (parsed.recap) found.push(["Last week's Recap", "", ""]);
+  if (parsed.weatherTable.length > 0 || parsed.weatherIntro) {
+    found.push(["7-Day Weather", parsed.weatherTable.length > 0 ? count(parsed.weatherTable.length, "day", "days") : "", ""]);
+  }
+  for (const [name, items, one, many] of lists) if (items.length > 0) found.push([name, count(items.length, one, many), hookOf(items)]);
+  if (found.length === 0) return "";
+
+  const rows = found
+    .map(([name, size, hook], i) => {
+      const line = i ? " border-top: 1px solid #E4D8C6;" : "";
+      const under = hook
+        ? `<span style="display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; font-weight: 400; color: #5A6072;">${escapeText(hook)}</span>`
+        : "";
+      return `<tr>
+<td valign="top" style="padding: 0;${line} font-family: ${BODY_FONT}; font-size: 16px; line-height: 1.4; font-weight: 800; color: ${INK};">${fullIssueLink(fullIssueUrl)} style="display: block; padding: 11px 0; color: ${INK}; text-decoration: none;"><span style="color: ${INK};">${escapeText(name)}</span>${under}</a></td>
+<td valign="top" align="right" style="padding: 11px 0 11px 12px;${line} font-family: ${BODY_FONT}; font-size: 15px; line-height: 1.4; font-weight: 800; white-space: nowrap; color: ${RUST};">${escapeText(size)}</td>
+</tr>`;
+    })
+    .join("");
   return block(
-    `<p style="margin: 0; text-align: center; font-size: 15px; line-height: 1.6; font-weight: 800; color: ${RUST};"><a href="${fullIssueUrl}" class="cta-btn">Read the Full Issue on the web →</a></p>`,
-    "#ffffff",
-    "4px 22px 24px",
+    `<div style="padding: 0 8px;">${label("More to read", RUST)}${heading("Also in the full issue", INK, 26)}${rule(ORANGE)}</div><table ${TABLE} bgcolor="#ffffff" style="background: #ffffff; border-radius: 14px; border-collapse: separate;"><tr><td style="padding: 4px 16px;"><table ${TABLE}>${rows}</table></td></tr></table>`,
+    CREAM,
+    "28px 14px",
   );
 }
 
-export function renderNewsletterHTML(
+// The clip ends in this: one big button to the full issue on the site. A test copy
+// says what the button does before the issue is approved. When the test copy's
+// links go to a private preview (previewLink), it says that instead.
+function readBlock(fullIssueUrl: string, testCopy: boolean, isMock = false, previewLink = false): string {
+  // A mock is never put online, so approving it never makes the button work.
+  const testLine = isMock
+    ? "TEST COPY: this is a practice issue and is never put online, so this button will not open it."
+    : previewLink
+      ? "TEST COPY: this button opens a private preview of the full issue in your browser. The link works for 7 days."
+      : "TEST COPY: this button and every other link to the full issue open it only after you approve it. Until then they land on the archive page.";
+  const test = testCopy
+    ? `
+<p style="margin: 10px 0 0; text-align: center; font-size: 14px; line-height: 1.5; font-weight: 800; color: ${SUN};">${testLine}</p>`
+    : "";
+  return block(
+    `${wideButton(fullIssueUrl, "Read the Full Issue →")}
+<p style="margin: 12px 0 0; text-align: center; font-size: 14px; line-height: 1.5; color: #D5D8E4;">Opens in your browser</p>${test}`,
+    INK,
+    "26px 22px 24px",
+  );
+}
+
+// The clip is the email that is sent: the top of the issue, the Community Pick's
+// first paragraph and a big button to the rest. The full issue is every section,
+// in the order the site shows them.
+type Mode = "clip" | "full";
+
+// The link to the full issue. It goes through /api/auth/sub so clicking it sets
+// the 30-day cookie on whatever device they open the email on: phone, iPad,
+// laptop, anywhere. It lands on /read, which shows the whole issue in this same
+// email layout (app/newsletter/[issue]/read/route.ts), and the click still counts
+// for the issue because the path starts with /newsletter/<number>.
+function fullIssueUrlFor(siteUrl: string, accessToken: string, issueNumber: number): string {
+  // The token goes into an href, so it is escaped like any other text. A real token
+  // (letters and digits) comes out exactly as it went in.
+  return `${siteUrl}/api/auth/sub?token=${escapeText(accessToken)}&to=/newsletter/${issueNumber}/read`;
+}
+
+interface Email {
+  fullIssueUrl: string;
+  /** The rows of the email, between the masthead and the footer, for one mode. */
+  rows: (mode: Mode) => string;
+  /** The whole HTML document around some rows. */
+  document: (rows: string) => string;
+}
+
+function prepareEmail(
   parsed: ParsedNewsletter,
   siteUrl: string,
   unsubscribeUrl: string,
   issueNumber: number,
   accessToken: string,
   subscriberId?: string,
-  referralCount: number = 0
-): string {
+  referralCount: number = 0,
+  testCopy: boolean = false,
+  previewUrl?: string
+): Email {
   // Never invent a date: an issue without one is broken and must not go out.
   if (!parsed.dateRange) throw new Error("Issue has no date range");
 
-  // Route through /api/auth/sub so clicking the link sets the 30-day cookie on
-  // whatever device they open the email on — phone, iPad, laptop, anywhere.
-  const fullIssueUrl = `${siteUrl}/api/auth/sub?token=${accessToken}&to=/newsletter/${issueNumber}`;
+  // A test copy of a real issue may send every full-issue link to a private
+  // preview instead. A mock is never put online and never gets one. A real send
+  // and the approval preview never pass previewUrl, so they are not affected.
+  const previewLink = testCopy && parsed.isMock !== true && !!previewUrl ? escapeText(previewUrl) : "";
+  const fullIssueUrl = previewLink || fullIssueUrlFor(siteUrl, accessToken, issueNumber);
 
   // Teaser: use the issue's own "In Today's Pulse" if it defines one, otherwise
   // derive one from the first three Week at a Glance items so every issue has it.
@@ -511,7 +657,8 @@ export function renderNewsletterHTML(
   const [heroImage, pickImage, lastImage] = media.images;
 
   // Referral: personalized link + progress toward the next giveaway entry.
-  const referralUrl = subscriberId ? `${siteUrl}?ref=${subscriberId}` : siteUrl;
+  // Used as an href and as text below, so the id is escaped once, here.
+  const referralUrl = subscriberId ? `${siteUrl}?ref=${escapeText(subscriberId)}` : siteUrl;
   const next = nextReward(referralCount);
   const referralProgress = `You have <strong>${referralCount}</strong> referral${referralCount === 1 ? "" : "s"}. ` + (next
     ? `Get <strong>${next.count - referralCount}</strong> more to be entered for ${next.prize}.`
@@ -540,8 +687,13 @@ export function renderNewsletterHTML(
       `<p style="margin: 0; text-align: center; font-size: 14px; line-height: 1.45; font-weight: 800; color: ${SUN};">Issue #${escapeText(String(parsed.issueNumber))} &middot; ${escapeText(parsed.dateRange)}</p>`,
       INK,
       "9px 12px",
-    ) +
-    stripe(SUN, 5);
+    );
+  // A slim link under the Issue # bar, for a reader who wants all of it at once.
+  const tapBar = block(
+    `<p style="margin: 0; text-align: center; font-size: 15px; line-height: 1.4; font-weight: 800; color: ${INK};">${fullIssueLink(fullIssueUrl)} style="color: ${INK}; text-decoration: underline;">Tap to read the full issue →</a></p>`,
+    CREAM,
+    "9px 12px",
+  );
 
   const tickets = banner ? button(banner.href, "🎟️ Get Your Tickets →") : "";
   const bannerBlock = banner
@@ -575,16 +727,21 @@ export function renderNewsletterHTML(
       )
     : "";
 
-  // The issue's own goodbye. The stock line is only for an issue that has none.
+  // The issue's own goodbye. The stock line is only for an issue that has none. The
+  // clip, which ends in the big button, keeps only its last two paragraphs
+  // ("See you next Thursday." and the name).
   const goodbye = (parsed as Issue).closer || parsed.signoff;
-  const signoff = goodbye
-    ? block(
-        `<p style="margin: 0; font-size: 17px; line-height: 1.6; font-weight: 600; color: ${INK};">${renderInline(goodbye).replace(/\n/g, "<br />")}</p>` +
-          (banner ? `<div style="padding-top: 20px;">${tickets}</div>` : ""),
-      )
-    : banner
-      ? block(tickets)
-      : "";
+  const signoff = (clip: boolean): string => {
+    const said = clip && goodbye ? goodbye.split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p).slice(-2).join("\n\n") : goodbye;
+    return said
+      ? block(
+          `<p style="margin: 0; font-size: 17px; line-height: 1.6; font-weight: 600; color: ${INK};">${renderInline(said).replace(/\n/g, "<br />")}</p>` +
+            (banner ? `<div style="padding-top: 20px;">${tickets}</div>` : ""),
+        )
+      : banner
+        ? block(tickets)
+        : "";
+  };
 
   // The whole card is the link, so it is easy to tap.
   const guide = (emoji: string, path: string, name: string, columns = 1) =>
@@ -638,45 +795,59 @@ ${button("https://instagram.com/thetampapulse", "Follow @thetampapulse →")}
   const footer = block(
     `<div style="text-align: center;">
 <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: #5A6072;">${closing || "Tampa Pulse — The weekly rundown of what's actually happening in Tampa Bay."}</p>
-<p style="margin: 0; font-size: 14px; line-height: 1.8; color: #5A6072;"><a href="${siteUrl}" style="${footerLink}">Website</a> &nbsp;&middot;&nbsp; <a href="https://instagram.com/thetampapulse" style="${footerLink}">Instagram</a> &nbsp;&middot;&nbsp; <a href="${unsubscribeUrl}" style="${footerLink}">Unsubscribe</a></p>
+<p style="margin: 0; font-size: 14px; line-height: 1.8; color: #5A6072;"><a href="${siteUrl}" style="${footerLink}">Website</a> &nbsp;&middot;&nbsp; <a href="https://instagram.com/thetampapulse" style="${footerLink}">Instagram</a> &nbsp;&middot;&nbsp; <a href="${escapeText(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a></p>
 </div>`,
     "#ffffff",
     "24px 22px 28px",
   );
 
-  // The whole issue, in the order the issue is written and the site shows it.
-  const rows = [
-    mockBanner,
-    masthead,
-    bannerBlock,
-    picture(landscape(heroImage), siteUrl),
-    coverBlock(teaser),
-    greetingBlock(parsed.greeting || ""),
-    recap,
-    proTipBlock(parsed.proTip),
-    lineupBlock(parsed.weekAtAGlance || [], parsed.dateRange),
-    weatherBlock(parsed.weatherIntro, parsed.weatherTable),
-    water,
-    listBlock("Marv's Playbook", "&#127919; Marv's Tampa Pro Tips", marvTips, CREAM),
-    listBlock("The Rundown", "Digest", parsed.digest),
-    listBlock("Off the Beaten Path", "&#128142; Hidden Gems", parsed.hiddenGems, CREAM),
-    communityPickBlock(parsed, pickImage, siteUrl),
-    listBlock("", "New in Town", parsed.localBusiness),
-    listBlock("", "Civic &amp; Community", parsed.civic),
-    listBlock("", "Upcoming Features", parsed.upcomingFeatures),
-    roundupBlock(parsed.eventRoundup),
-    picture(landscape(lastImage), siteUrl),
-    signoff,
-    webLink(fullIssueUrl),
-    guides,
-    share,
-    instagram,
-    footer,
-  ].join("");
+  // One list of rows for both: the clip stops after the Week at a Glance and the
+  // Community Pick's first paragraph, then points at the rest. The full issue is
+  // in the order the issue is written and the site shows it.
+  const rows = (mode: Mode): string => {
+    const clip = mode === "clip";
+    return [
+      mockBanner,
+      masthead,
+      ...(clip ? [tapBar] : []),
+      stripe(SUN, 5),
+      bannerBlock,
+      picture(landscape(heroImage), siteUrl),
+      coverBlock(teaser),
+      greetingBlock(parsed.greeting || "", clip),
+      ...(clip ? [] : [recap]),
+      proTipBlock(parsed.proTip, clip),
+      lineupBlock(parsed.weekAtAGlance || [], parsed.dateRange, clip ? { limit: CLIP_LINEUP, fullIssueUrl } : undefined),
+      ...(clip
+        ? [
+            communityPickBlock(parsed, pickImage, siteUrl, fullIssueUrl),
+            alsoBlock(parsed, marvTips, fullIssueUrl),
+            readBlock(fullIssueUrl, testCopy, parsed.isMock === true, previewLink !== ""),
+          ]
+        : [
+            weatherBlock(parsed.weatherIntro, parsed.weatherTable),
+            water,
+            listBlock("Marv's Playbook", "&#127919; Marv's Tampa Pro Tips", marvTips, CREAM),
+            listBlock("The Rundown", "Digest", parsed.digest),
+            listBlock("Off the Beaten Path", "&#128142; Hidden Gems", parsed.hiddenGems, CREAM),
+            communityPickBlock(parsed, pickImage, siteUrl),
+            listBlock("", "New in Town", parsed.localBusiness),
+            listBlock("", "Civic &amp; Community", parsed.civic),
+            listBlock("", "Upcoming Features", parsed.upcomingFeatures),
+            roundupBlock(parsed.eventRoundup),
+            picture(landscape(lastImage), siteUrl),
+          ]),
+      signoff(clip),
+      guides,
+      share,
+      instagram,
+      footer,
+    ].join("");
+  };
 
   // The style block is only extras. Outlook ignores max-width, hence its own
   // 600px table.
-  return `
+  const document = (innerRows: string): string => `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -688,26 +859,78 @@ ${button("https://instagram.com/thetampapulse", "Follow @thetampapulse →")}
   <style>
     :root { color-scheme: light; supported-color-schemes: light; }
     body { margin: 0; padding: 0; background: #E9E3DA; color: ${INK}; font-family: ${BODY_FONT}; -webkit-text-size-adjust: 100%; }
-    .cta-btn { display: inline-block; padding: 8px 4px; color: ${RUST} !important; text-decoration: underline; }
     @media (max-width: 420px) {
       .tp-pad { padding-left: 16px !important; padding-right: 16px !important; }
       .tp-title { font-size: 40px !important; }
       .tp-lead { font-size: 25px !important; }
       .tp-name { font-size: 34px !important; }
       .tp-head { font-size: 25px !important; }
+      .tp-big { font-size: 22px !important; }
     }
   </style>
 </head>
 <body>${preheader}
   <table ${TABLE} bgcolor="#E9E3DA" style="background: #E9E3DA;"><tr><td align="center" style="padding: 0;">
   <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-  <table ${TABLE} bgcolor="#ffffff" style="width: 100%; max-width: 600px; margin: 0 auto; background: #ffffff;">${rows}
+  <table ${TABLE} bgcolor="#ffffff" style="width: 100%; max-width: 600px; margin: 0 auto; background: #ffffff;">${innerRows}
   </table>
   <!--[if mso]></td></tr></table><![endif]-->
   </td></tr></table>
 </body>
 </html>
   `.trim();
+
+  return { fullIssueUrl, rows, document };
+}
+
+/**
+ * The email that is sent: a clip of the issue (its top, the Week at a Glance and
+ * the Community Pick's first paragraph) that ends in a big button to the full
+ * issue on the website. A test copy (options.testCopy) also says that the button
+ * only works once the issue is approved, or, when options.fullIssueUrl is given
+ * (a private preview link), that the button opens a private preview. That link
+ * replaces the full-issue link everywhere in the clip, and only in a test copy of
+ * a real issue. The preview and the real send never have either.
+ */
+export function renderNewsletterHTML(
+  parsed: ParsedNewsletter,
+  siteUrl: string,
+  unsubscribeUrl: string,
+  issueNumber: number,
+  accessToken: string,
+  subscriberId?: string,
+  referralCount: number = 0,
+  options?: { testCopy?: boolean; fullIssueUrl?: string }
+): string {
+  const email = prepareEmail(
+    parsed,
+    siteUrl,
+    unsubscribeUrl,
+    issueNumber,
+    accessToken,
+    subscriberId,
+    referralCount,
+    options?.testCopy === true,
+    options?.fullIssueUrl
+  );
+  return email.document(email.rows("clip"));
+}
+
+/**
+ * The same email document with the whole issue in it. It is not what is sent;
+ * the preview and the tools use it to read every section in one piece.
+ */
+export function renderFullIssueHTML(
+  parsed: ParsedNewsletter,
+  siteUrl: string,
+  unsubscribeUrl: string,
+  issueNumber: number,
+  accessToken: string,
+  subscriberId?: string,
+  referralCount: number = 0
+): string {
+  const email = prepareEmail(parsed, siteUrl, unsubscribeUrl, issueNumber, accessToken, subscriberId, referralCount);
+  return email.document(email.rows("full"));
 }
 
 // ── Preview ──────────────────────────────────────────────────────────
@@ -722,13 +945,16 @@ function lastSendDay(issueDate: string): string {
 // The issue page shows long and short dashes as hyphens; the preview does too.
 const dashes = (text: string) => text.replace(/[–—]/g, "-");
 
-/** The real email, with a note on what approving does. */
+/**
+ * The real email (the clip), with a note on what approving does, and under it
+ * the whole issue, so a founder can read all of it before approving.
+ */
 export function renderPreview(
   parsed: ParsedNewsletter,
   siteUrl: string,
   issue: { number: number; issueDate: string }
 ): string {
-  const email = renderNewsletterHTML(
+  const built = prepareEmail(
     parsed,
     siteUrl,
     `${siteUrl}/unsubscribe?token=preview`,
@@ -737,13 +963,33 @@ export function renderPreview(
     "sample-subscriber-id",
     2
   );
+  const email = built.document(built.rows("clip"));
   // A banner or picture nobody will see is easy to miss, so say it, with its
   // addresses as plain text.
   const warning = (text: string, wrap = "break-all") => `
     <p style="margin: 0 0 8px; background: #fef3c7; color: #222; border-radius: 8px; padding: 10px 14px; word-break: ${wrap};">${text}</p>`;
-  const weatherCheck = parsed.weatherTable.length > 0
-    ? warning(`<strong>Check these numbers.</strong> When the weather service fails, the writer fills the forecast table with made-up values.`, "normal")
+  // The writer never makes numbers up: a day it has no forecast for says so, and
+  // that is the one thing to look at before approving.
+  const weatherCheck = parsed.weatherTable.some((day) => /unavailable/i.test(day.conditions) || /--/.test(day.hiLo))
+    ? warning(`<strong>Forecast gaps.</strong> Some forecast days say Forecast unavailable because the weather service did not answer. Check the table before approving.`, "normal")
     : "";
+  // A forecast row the writer left malformed is dropped by the parser, so a table
+  // that is not seven days is worth a look too.
+  const weatherDays = parsed.weatherTable.length > 0 && parsed.weatherTable.length !== 7
+    ? warning(`<strong>Forecast table.</strong> It has ${parsed.weatherTable.length} days, not 7. Check the table before approving.`, "normal")
+    : "";
+  // The Community Pick's photo is the issue's second picture, taken by position.
+  const pictureCount = parsed.images.length;
+  const picturesCheck = pictureCount === 3
+    ? ""
+    : warning(
+        pictureCount === 0
+          ? `This issue has no pictures, so the Community Pick will have no photo.`
+          : pictureCount === 1
+            ? `This issue has 1 picture and no second one, so the Community Pick will have no photo.`
+            : `This issue has ${pictureCount} pictures; the second one is shown as the Community Pick photo.`,
+        "normal",
+      );
   const banner = parsed.bannerImage;
   const leftOutBanner =
     banner && !shownMedia(parsed).banner
@@ -756,30 +1002,55 @@ export function renderPreview(
     .join("");
   const approves = parsed.isMock
     ? `<strong>MOCK ISSUE, practice only.</strong> Approving only rehearses the steps: nothing is put on the website and nobody on the list is emailed. To see the email, use Send a test with your own address. Letting an approved mock run uses up issue number ${issue.number}, so the next real issue would be #${issue.number + 1}. Preview, Send a test and Skip do not.`
-    : `Approve: at the time you pick, the website puts the full issue online at ${escapeText(siteUrl)}/newsletter/${issue.number} and emails it to its subscribers.`;
+    : `Approve: at the time you pick, the website puts the full issue online at ${escapeText(siteUrl)}/newsletter/${issue.number} and emails each subscriber a short clip of it with a Read the Full Issue button.`;
+  // A mock is never put online, so its links would open nothing.
+  const links = parsed.isMock
+    ? `In the real email, the Read the Full Issue button and every other link to the full issue (the Community Pick picture, the Also in the full issue rows, Keep reading) would open the full issue in the reader's browser, in the same bold layout as the email, but a mock is never put online. In this preview every one of them jumps to the full text lower on this page.`
+    : `In the real email, the Read the Full Issue button and every other link to the full issue (the Community Pick picture, the Also in the full issue rows, Keep reading) open the whole issue in the reader's browser, in the same bold layout as the email, at /newsletter/${issue.number}/read. A subscriber can read it there once the issue is approved and goes online at the time you pick. In this preview every one of them jumps to the full text lower on this page.`;
   const note = `
-  <div style="max-width: 600px; margin: 0 auto 16px; background: #1a1a1a; color: #fff; padding: 18px 24px; font-size: 13.5px; line-height: 1.6;">
-    <p style="margin: 0 0 8px; font-size: 15px; font-weight: 800;">Preview of Issue #${issue.number}. Subject: ${escapeText(parsed.title)}</p>${leftOutBanner}${leftOutPictures}${weatherCheck}
+  <div style="box-sizing: border-box; max-width: 600px; margin: 0 auto 16px; background: #1a1a1a; color: #fff; padding: 18px 24px; font-size: 13.5px; line-height: 1.6;">
+    <p style="margin: 0 0 8px; font-size: 15px; font-weight: 800;">Preview of Issue #${issue.number}. Subject: ${escapeText(parsed.title)}</p>
+    <p style="margin: 0 0 8px;"><a href="#website-version" target="_self" style="color: ${SUN}; font-weight: 800; text-decoration: underline;">Jump to the full issue</a> (the whole text, further down this page)</p>${leftOutBanner}${leftOutPictures}${picturesCheck}${weatherCheck}${weatherDays}
     <p style="margin: 0 0 8px;">${approves}</p>
     <p style="margin: 0 0 8px;">Last day it can be sent: <strong>${lastSendDay(issue.issueDate)}</strong>. If nobody approves, nothing is sent.</p>
     <p style="margin: 0 0 8px;">Line under the title on the website: ${escapeText(dashes(parsed.dateRange))} &middot; ${escapeText(parsed.subtitle || "The Bay, Simplified")}</p>
-    <p style="margin: 0 0 8px; color: #bbb;">Below is the email as it will arrive (with sample referral and unsubscribe links).</p>
-    <p style="margin: 0; color: #bbb;">In the real email, Read the Full Issue opens the issue on the site for that subscriber. The page goes online when you approve, so in this preview the link only jumps to the end of this page.</p>
+    <p style="margin: 0 0 8px; color: #bbb;">First comes the email as it will arrive: a short clip of the issue (with sample referral and unsubscribe links).</p>
+    <p style="margin: 0; color: #bbb;">${links}</p>
   </div>`;
-  const linkStandIn = `
-  <p id="website-version" style="max-width: 600px; margin: 16px auto; padding: 0 24px; font-size: 14px; line-height: 1.6; color: #555;">End of the preview. In the real email, the web link opens this issue on the website.</p>`;
 
-  // The email's link points at the issue page, which only exists once the issue is approved,
-  // and its token is a sample. In the preview it jumps to the end instead (a test fails if the link changes).
-  const sampleButton = `<a href="${siteUrl}/api/auth/sub?token=preview-token&to=/newsletter/${issue.number}" class="cta-btn">`;
+  // The whole issue under the email, in a column as wide as the email. It has no
+  // page of its own here, so it is part of this one.
+  const websiteTitle = parsed.isMock
+    ? `Full text of Issue #${issue.number} (a mock is never put online)`
+    : `Full text of Issue #${issue.number} (readers get this same layout in their browser)`;
+  const websiteNote = parsed.isMock
+    ? `This is the whole of Issue #${issue.number}, every section in the order it is written. Nobody gets this page: a mock is never put online.`
+    : `This is the whole of Issue #${issue.number}, every section in the order it is written. A subscriber who taps Read the Full Issue gets this same text in this same bold layout, in their browser, once the issue is approved and online.`;
+  const website = `
+  <div id="website-version" style="margin: 36px 0 0; padding: 0;">
+    <div style="box-sizing: border-box; max-width: 600px; margin: 0 auto 16px; background: ${ORANGE}; color: ${INK}; padding: 18px 24px; border: 4px solid ${INK}; border-radius: 12px; font-size: 14px; line-height: 1.6;">
+      <p style="margin: 0 0 6px; font-size: 20px; line-height: 1.25; font-weight: 900;">${websiteTitle}</p>
+      <p style="margin: 0; font-weight: 600;">${websiteNote}</p>
+    </div>
+    <table ${TABLE} bgcolor="#E9E3DA" style="background: #E9E3DA;"><tr><td align="center" style="padding: 0;">
+    <table ${TABLE} bgcolor="#ffffff" style="width: 100%; max-width: 600px; margin: 0 auto; background: #ffffff;">${built.rows("full")}
+    </table>
+    </td></tr></table>
+  </div>`;
+
+  // Every link to the full issue points at the /read page, which a subscriber can
+  // open only once the issue is approved, and its token is a sample. In the preview
+  // each one jumps to the full text below instead (a test fails if one is left out).
+  const sampleLink = fullIssueLink(built.fullIssueUrl);
 
   // Function replacements: issue text may contain "$", which a plain replacement
   // string would treat as a pattern.
   return email
-    .replace(sampleButton, () => `<a href="#website-version" target="_self" class="cta-btn">`)
+    .split(sampleLink)
+    .join(`<a href="#website-version" target="_self" class="${FULL_ISSUE_CLASS}"`)
     .replace("<head>", () => `<head>\n  <base target="_blank">`)
     .replace("<body>", () => `<body>${note}`)
-    .replace("</body>", () => `${linkStandIn}\n</body>`);
+    .replace("</body>", () => `${website}\n</body>`);
 }
 
 // ── Build and hash ───────────────────────────────────────────────────
@@ -814,6 +1085,19 @@ function issueCloser(markdown: string, greeting: string): string | undefined {
 }
 
 /**
+ * An issue's stored text read the way the email is made from it: the parsed
+ * sections plus the goodbye its writer wrote. buildIssue and the full-issue page
+ * both go through this, so they end the way the email does.
+ */
+export function parseIssue(issueNumber: number, rawMarkdown: string): ParsedNewsletter & { closer?: string } {
+  const markdown = rawMarkdown.replace(/\r\n/g, "\n");
+  const parsed: Issue = parseNewsletterMarkdown(issueNumber, markdown);
+  const closer = issueCloser(markdown, parsed.greeting);
+  if (closer) parsed.closer = closer;
+  return parsed;
+}
+
+/**
  * Turns a stored issue into what gets previewed and approved. Deterministic: no
  * clock, randomness or subscriber count goes in, so the same stored text gives
  * the same hash when it is pulled for approval and again when it is sent.
@@ -823,9 +1107,7 @@ export async function buildIssue(
   siteUrl: string
 ): Promise<BuiltIssue> {
   const markdown = row.markdown.replace(/\r\n/g, "\n");
-  const parsed: Issue = parseNewsletterMarkdown(row.issue_number, markdown);
-  const closer = issueCloser(markdown, parsed.greeting);
-  if (closer) parsed.closer = closer;
+  const parsed: Issue = parseIssue(row.issue_number, markdown);
   const subject = parsed.title;
   const previewHtml = renderPreview(parsed, siteUrl, { number: row.issue_number, issueDate: row.issue_date });
   const hash = await sha256Hex(
