@@ -6,8 +6,10 @@
 // Who may read what:
 //   - Anyone holding a private preview link (the one in a test email) reads the
 //     CURRENT text of that issue, published or not, for a week. A link that is
-//     given but does not work (old, wrong, edited) gets a small "expired" page, the
-//     same page for every reason, and never any text of the issue.
+//     given but does not work (old, wrong, edited, for a bad issue number, or the
+//     page could not be built) gets a small "expired" page, the same page for every
+//     reason, and never any text of the issue. When a link is given the answer is
+//     always a page: never a redirect.
 //   - Otherwise only a published issue, only for an active subscriber (the sp_token
 //     cookie). Everyone else is sent to the existing page, which has the gate.
 import { Buffer } from "node:buffer";
@@ -191,32 +193,52 @@ function easternDay(ms: number): string {
 /** The last sentence of both preview bars: what on the page is made up. */
 export const SAMPLE_NOTE = "The referral count and the share and unsubscribe links below are samples.";
 
+/** The small note at the very end of a preview page, for a reader who only looks at the bottom. */
+export const PREVIEW_END_NOTE = "End of preview. The referral count and the share and unsubscribe links above are samples.";
+
+const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+
 // A strip across the very top, in normal flow (it pushes the page down, it never
-// covers the header). Plain words, no dashes.
+// covers the header). Plain words, no dashes. text-wrap: balance keeps the last line
+// from being one lonely word; a browser that does not know it wraps as usual.
 function previewBar(text: string): string {
   return `
-<div role="note" style="background: #FFD23F; color: #14182B; border-bottom: 4px solid #14182B; padding: 10px 12px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.35; font-weight: 700; word-break: break-word;">${escapeText(text)}</div>`;
+<div role="note" style="background: #FFD23F; color: #14182B; border-bottom: 4px solid #14182B; padding: 10px 12px; text-align: center; font-family: ${SANS}; font-size: 14px; line-height: 1.35; font-weight: 700; word-break: break-word; text-wrap: balance; -webkit-text-wrap: balance;">${escapeText(text)}</div>`;
+}
+
+// The last thing on a preview page, on the page's own background: the samples at
+// the bottom (the referral count, the share and unsubscribe links) look real to
+// someone who never saw the bar at the top.
+function previewEndNote(): string {
+  return `<p style="max-width: 600px; margin: 0 auto; padding: 20px 16px; box-sizing: border-box; text-align: center; font-family: ${SANS}; font-size: 14px; line-height: 1.5; color: #5A6072; text-wrap: balance; -webkit-text-wrap: balance;">${escapeText(PREVIEW_END_NOTE)}</p>`;
 }
 
 // Extras for the web page only, put in the head by wrapReadPage (the page's policy
-// allows inline styles). On a wide screen the 600 px column gets room above and a
-// soft shadow; the footer links get a finger-sized tap area.
+// allows inline styles). From 640 px wide the 600 px column gets room above and a
+// soft shadow. The footer links (Website, Instagram, Unsubscribe) get a
+// finger-sized tap area; they are found by where they sit, the links in the last
+// paragraph of the last row of the column, and not by their addresses, so it works
+// whatever the site address looks like (trailing slash, www or not, localhost).
 const WEB_STYLE = `<style>
-@media (min-width:700px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }
-p > a[href*="/unsubscribe"], p > a[href$="mytampapulse.com"], p > a[href*="instagram.com"] { display:inline-block; padding:12px 8px; }
+@media (min-width:640px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }
+table[bgcolor="#E9E3DA"] > tbody > tr > td > table > tbody > tr:last-child > td > div > p:last-child > a { display:inline-block; padding:12px 8px; }
 </style>`;
 
 /**
  * Dresses the email layout as a web page: it must not be indexed, its tab says
  * which issue it is, it gets the web-only styles, and a private preview has its bar
- * right after <body>. Function replacements throughout: the issue's text may
- * contain "$&" or "$1", which a plain replacement string would treat as patterns.
+ * right after <body> and its end note right before </body>. Function replacements
+ * throughout: the issue's text may contain "$&" or "$1", which a plain replacement
+ * string would treat as patterns.
  */
-export function wrapReadPage(html: string, parts: { title: string; bar?: string }): string {
+export function wrapReadPage(html: string, parts: { title: string; bar?: string; end?: string }): string {
   const withTitle = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeText(parts.title)}</title>`);
   const withRobots = withTitle.replace("<head>", () => `<head>\n  <meta name="robots" content="noindex, nofollow">`);
   const withStyle = withRobots.replace("</head>", () => `  ${WEB_STYLE}\n</head>`);
-  return parts.bar ? withStyle.replace("<body>", () => `<body>${parts.bar}`) : withStyle;
+  const withBar = parts.bar ? withStyle.replace("<body>", () => `<body>${parts.bar}`) : withStyle;
+  if (!parts.end) return withBar;
+  const close = withBar.lastIndexOf("</body>");
+  return close < 0 ? `${withBar}\n${parts.end}` : `${withBar.slice(0, close)}${parts.end}\n${withBar.slice(close)}`;
 }
 
 /** The title of the page's tab, e.g. "Tampa Pulse Issue #49, December 17th to December 23rd, 2026". */
@@ -241,7 +263,7 @@ export function expiredPreviewPage(siteUrl: string): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Preview link expired</title>
+  <title>Preview link expired | Tampa Pulse</title>
 </head>
 <body style="margin: 0; background: #FFF4E6; color: #14182B; font-family: ${font};">
   <div style="box-sizing: border-box; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;">
@@ -249,8 +271,8 @@ export function expiredPreviewPage(siteUrl: string): string {
       <div style="background: #FF5A36; color: #ffffff; padding: 14px 16px; font-family: ${poster}; font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -0.5px; text-transform: uppercase;">Tampa Pulse</div>
       <div style="padding: 30px 24px 34px;">
         <h1 style="margin: 0 0 14px; font-family: ${poster}; font-size: 26px; line-height: 1.15; font-weight: 900; color: #14182B;">Preview link expired</h1>
-        <p style="margin: 0 0 26px; font-size: 17px; line-height: 1.55; color: #14182B;">This preview link has expired or is not valid. Open HQ and send yourself a new test email.</p>
-        <a href="${home}" style="display: inline-block; background: #FF5A36; color: #ffffff; border-radius: 40px; padding: 14px 28px; font-size: 17px; line-height: 1.3; font-weight: 800; text-decoration: none;">Go to Tampa Pulse</a>
+        <p style="margin: 0 0 26px; font-size: 17px; line-height: 1.55; color: #14182B;">This preview link has expired or is not valid. To get a new one, open HQ, open this issue and send yourself a new test email. If someone sent you this link, ask them for a fresh one.</p>
+        <a href="${home}" style="display: inline-block; border: 2px solid #14182B; border-radius: 40px; padding: 11px 22px; font-size: 15px; line-height: 1.3; font-weight: 700; color: #14182B; text-decoration: none;">Visit the Tampa Pulse website</a>
       </div>
     </main>
   </div>
@@ -267,7 +289,13 @@ interface Reader {
 // The values the test email uses, for a preview nobody owns.
 const SAMPLE_READER: Reader = { token: "test-preview-token", id: "sample-subscriber-id", referrals: 2 };
 
-function page(siteUrl: string, issueNumber: number, parsed: ReturnType<typeof parseIssue>, who: Reader, bar?: string): string {
+/** What a private preview adds to the page: its bar, and whether the issue is still a draft (the tab then says so). */
+interface PreviewExtras {
+  bar: string;
+  draft: boolean;
+}
+
+function page(siteUrl: string, issueNumber: number, parsed: ReturnType<typeof parseIssue>, who: Reader, preview?: PreviewExtras): string {
   const html = renderFullIssueHTML(
     parsed,
     siteUrl,
@@ -277,7 +305,10 @@ function page(siteUrl: string, issueNumber: number, parsed: ReturnType<typeof pa
     who.id,
     who.referrals
   );
-  return wrapReadPage(html, { title: pageTitle(issueNumber, parsed), bar });
+  const title = pageTitle(issueNumber, parsed);
+  // A subscriber's page has no bar, no end note and the plain title. A preview has all three.
+  if (!preview) return wrapReadPage(html, { title });
+  return wrapReadPage(html, { title: preview.draft ? `Draft: ${title}` : title, bar: previewBar(preview.bar), end: previewEndNote() });
 }
 
 /**
@@ -298,26 +329,36 @@ async function previewPage(deps: ReadDeps, issueNumber: number, preview: string,
   const until = easternDay(Number(preview.slice(0, preview.indexOf("."))));
   const bar = live
     ? `PRIVATE PREVIEW. This issue is already published. This link is a private preview and stops working on ${until}. ${SAMPLE_NOTE}`
-    : `DRAFT PREVIEW. This is a private preview, it is not published. The link stops working on ${until}. ${SAMPLE_NOTE}`;
-  return { kind: "html", html: page(deps.siteUrl, issueNumber, parsed, SAMPLE_READER, previewBar(bar)) };
+    : `DRAFT PREVIEW. Private and not published. This link stops working on ${until}. ${SAMPLE_NOTE}`;
+  return { kind: "html", html: page(deps.siteUrl, issueNumber, parsed, SAMPLE_READER, { bar, draft: !live }) };
 }
+
+/** A preview link was given: any text but the empty one. (Empty counts as not given.) */
+const isLinkGiven = (preview: unknown): preview is string => typeof preview === "string" && preview !== "";
+
+/** The one answer to every preview link that was given and did not open a page. */
+const expiredAnswer = (siteUrl: string): { kind: "html"; html: string } => ({ kind: "html", html: expiredPreviewPage(siteUrl) });
 
 /**
  * What /newsletter/<issue>/read shows. Never throws: any trouble sends the reader
  * to the existing issue page (which has the subscribe gate), and nothing here
- * shows an error page or a stack trace.
+ * shows an error page or a stack trace. The one exception is a preview link that
+ * was given: whatever goes wrong (a bad issue number, an issue that cannot be made
+ * into a page, a database that is down) it gets the "expired" page and never a
+ * redirect, and never any text of the issue.
  */
 export async function resolveRead(deps: ReadDeps, input: ReadInput): Promise<ReadResult> {
   const issueNumber = input.issueNumber;
-  if (!isIssueNumber(issueNumber)) return { kind: "redirect", to: "/newsletter" };
+  const preview = input.preview;
+  const linkGiven = isLinkGiven(preview);
+  if (!isIssueNumber(issueNumber)) return linkGiven ? expiredAnswer(deps.siteUrl) : { kind: "redirect", to: "/newsletter" };
   const gate: ReadResult = { kind: "redirect", to: `/newsletter/${issueNumber}` };
 
   try {
     // A preview link was given: it opens the draft or it gets the "expired" page,
-    // never a redirect and never anything else. Empty counts as not given.
-    const preview = input.preview;
-    if (typeof preview === "string" && preview !== "") {
-      return (await previewPage(deps, issueNumber, preview, input.nowMs)) ?? { kind: "html", html: expiredPreviewPage(deps.siteUrl) };
+    // never a redirect and never anything else.
+    if (linkGiven) {
+      return (await previewPage(deps, issueNumber, preview, input.nowMs)) ?? expiredAnswer(deps.siteUrl);
     }
 
     // Everything else is for an active subscriber, who has the cookie. Without one
@@ -326,12 +367,16 @@ export async function resolveRead(deps: ReadDeps, input: ReadInput): Promise<Rea
     const token = input.cookieToken;
     if (typeof token !== "string" || token === "" || token.length > MAX_COOKIE_CHARS) return gate;
 
-    // And only a published issue.
-    const published = (await deps.getPublished()).find((row) => row.issue_number === issueNumber);
-    if (!published) return { kind: "redirect", to: "/newsletter" };
-
+    // Who is it? A cookie nobody owns goes to the old page, which has the gate, and
+    // nothing else is read: the full text of every published issue is only fetched
+    // for a real, active subscriber.
     const subscriber = await deps.findSubscriber(token);
     if (!subscriber) return gate;
+
+    // And only a published issue. (An issue that is not published has no gate at
+    // the old page either: it sends a stranger on to the archive, the same place.)
+    const published = (await deps.getPublished()).find((row) => row.issue_number === issueNumber);
+    if (!published) return { kind: "redirect", to: "/newsletter" };
 
     const reader: Reader = {
       token,
@@ -341,7 +386,7 @@ export async function resolveRead(deps: ReadDeps, input: ReadInput): Promise<Rea
     return { kind: "html", html: page(deps.siteUrl, issueNumber, parseIssue(issueNumber, published.published_markdown), reader) };
   } catch (err) {
     console.error(`Could not show issue ${issueNumber} in the browser:`, err);
-    return gate;
+    return linkGiven ? expiredAnswer(deps.siteUrl) : gate;
   }
 }
 
@@ -373,7 +418,9 @@ const redirectTo = (location: string): HandleResult => ({ status: 307, location,
  * it to Next and the database: reads the address, runs resolveRead on the clock,
  * and puts PRIVATE_HEADERS on every answer, redirects included. Trouble of any kind
  * goes to the issue's own page, or the archive when the address was no good. It
- * never throws and never shows a 500 or a stack.
+ * never throws and never shows a 500 or a stack. A preview link that was given is
+ * the exception, as in resolveRead: trouble of any kind (even a clock that fails)
+ * shows the "expired" page with the same headers, never a redirect.
  */
 export async function handleRead(deps: HandleDeps, input: HandleInput): Promise<HandleResult> {
   const issueNumber = parseIssueParam(input.issueParam);
@@ -388,6 +435,7 @@ export async function handleRead(deps: HandleDeps, input: HandleInput): Promise<
     return { status: 200, headers: { ...PRIVATE_HEADERS }, body: result.html };
   } catch (err) {
     console.error("Full issue page error:", err);
+    if (isLinkGiven(input.pv)) return { status: 200, headers: { ...PRIVATE_HEADERS }, body: expiredPreviewPage(deps.siteUrl) };
     return redirectTo(isIssueNumber(issueNumber) ? `/newsletter/${issueNumber}` : "/newsletter");
   }
 }
