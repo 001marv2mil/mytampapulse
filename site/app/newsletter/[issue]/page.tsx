@@ -444,7 +444,7 @@ export default async function NewsletterIssuePage({ params, searchParams }: Page
               )}
               {imageTwo && (
                 <div className="mb-6 rounded-2xl overflow-hidden shadow-sm">
-                  <img src={imageTwo.src} alt={imageTwo.alt} className="w-full h-64 sm:h-80 object-cover object-[center_30%]" />
+                  <img src={imageTwo.src} alt={imageTwo.alt} className="w-full h-auto" />
                   {imageTwo.alt && <p className="text-gray-400 text-xs mt-2 italic px-1">{stripEmDashes(imageTwo.alt)}</p>}
                 </div>
               )}
