@@ -212,6 +212,12 @@ Deno.test("pulling and testing never publish, record or email a subscriber", asy
   assert.ok(mail.html.includes(`${SITE}/unsubscribe?token=test-preview-token`));
   assert.ok(mail.html.includes("?ref=sample-subscriber-id"));
   assert.ok(!mail.html.includes("token-0"));
+  // The test mail is the clip: it has the big button, to the full issue with the sample token,
+  // and it says that the button only works after approval. Nothing from late in the issue is in it.
+  assert.ok(mail.html.includes("Read the Full Issue"));
+  assert.ok(mail.html.includes(`${SITE}/api/auth/sub?token=test-preview-token&to=/newsletter/49/read`));
+  assert.ok(mail.html.includes("TEST COPY: this button and every other link to the full issue open it only after you approve it. Until then they land on the archive page."));
+  assert.ok(!mail.html.includes("Safety Harbor pier at sunset"));
 
   const row = store.issues.get(49)!;
   assert.equal(store.sends.size, 0);
@@ -219,6 +225,30 @@ Deno.test("pulling and testing never publish, record or email a subscriber", asy
   assert.equal(row.published_at, null);
   assert.equal(row.published_markdown, null);
   assert.equal(row.send_lock_token, null);
+});
+
+Deno.test("a real send is the clip with each subscriber's own link, and never says it is a test copy", async () => {
+  const ctx = await approvedDraft(3);
+  // A test copy was made first, as HQ does; it must not leave anything behind that a real mail picks up.
+  assert.deepEqual(await sendTest(ctx.deps, { id: ctx.send.id, to: "founder@example.org" }), { state: "tested" });
+  assert.ok(ctx.mailer.calls[0].html.includes("TEST COPY"));
+  ctx.mailer.calls.length = 0;
+  ctx.mailer.delivered.length = 0;
+  // What HQ approved (the preview) has no test line either, so the approval does not depend on it.
+  const draft = await currentDraft(ctx.deps);
+  assert.ok(draft);
+  assert.ok(!draft.html.includes("TEST COPY"));
+  assert.equal(draft.hash, ctx.send.hash);
+
+  assert.equal((await sendIssue(ctx.deps, ctx.send)).state, "done");
+  assert.equal(ctx.mailer.delivered.length, 3);
+  for (const mail of ctx.mailer.delivered) {
+    assert.ok(mail.html.includes("Read the Full Issue"));
+    assert.ok(!mail.html.includes("TEST COPY"), "a real mail says it is a test copy");
+    assert.ok(!mail.html.includes("test-preview-token"));
+    assert.ok(!mail.html.includes("lands on the archive page"));
+  }
+  assert.ok(ctx.mailer.delivered[0].html.includes(`${SITE}/api/auth/sub?token=token-00001&to=/newsletter/49/read`));
 });
 
 Deno.test("a test that cannot go out says why, without an address", async () => {

@@ -132,7 +132,7 @@ Deno.test("each email is recorded first and carries the reader's own links", asy
   const [first] = ctx.mailer.delivered;
   assert.equal(first.subject, "Issue #49");
   assert.equal(first.key, "tp-nl/49/sub-00001/lock-1");
-  assert.ok(first.html.includes(`${SITE}/api/auth/sub?token=token-00001&to=/newsletter/49`));
+  assert.ok(first.html.includes(`${SITE}/api/auth/sub?token=token-00001&to=/newsletter/49/read`));
   assert.ok(first.html.includes(`${SITE}/unsubscribe?token=token-00001`));
   assert.ok(first.html.includes(`${SITE}?ref=sub-00001`));
   assert.ok(first.html.includes("You have <strong>1</strong> referral. "));

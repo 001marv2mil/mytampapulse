@@ -102,12 +102,12 @@ Deno.test("a mock says so in the email, the preview and the subject, and a real 
   assert.equal(built.subject, "[MOCK] Issue #49");
   assert.match(built.previewHtml, /MOCK ISSUE, practice only/);
   assert.match(built.previewHtml, /nobody on the list is emailed/);
-  assert.doesNotMatch(built.previewHtml, /emails it to its subscribers/);
+  assert.doesNotMatch(built.previewHtml, /emails each subscriber a short clip/);
 
   const real = await buildIssue({ issue_number: 49, issue_date: "2026-12-04", markdown: WRITER_ISSUE }, SITE);
   assert.equal(real.subject, "Issue #49");
   assert.doesNotMatch(real.previewHtml, /MOCK/);
-  assert.match(real.previewHtml, /emails it to its subscribers/);
+  assert.match(real.previewHtml, /emails each subscriber a short clip of it with a Read the Full Issue button/);
   assert.notEqual(built.hash, real.hash);
 
   // buildIssue adds one thing to what the parser reads: the goodbye the issue wrote.
@@ -115,6 +115,28 @@ Deno.test("a mock says so in the email, the preview and the subject, and a real 
   const read = { ...parseNewsletterMarkdown(49, MOCK_ISSUE), closer };
   const preview = renderPreview(read, SITE, { number: 49, issueDate: "2026-12-04" });
   assert.equal(preview, built.previewHtml);
+});
+
+Deno.test("a mock's clip and its full issue both say it is a practice copy, and its preview does not promise a page", async () => {
+  const built = await buildIssue({ issue_number: 49, issue_date: "2026-12-04", markdown: MOCK_ISSUE }, SITE);
+  // At the very top of the email that goes out, and again at the top of the full issue under it.
+  assert.equal(built.previewHtml.split("MOCK ISSUE. A practice copy").length - 1, 2);
+  assert.ok(email(MOCK_ISSUE).indexOf("MOCK ISSUE. A practice copy") < email(MOCK_ISSUE).indexOf("Tampa Pulse"));
+  // A mock is never put online, and the preview does not say its links open a page.
+  assert.match(built.previewHtml, /a mock is never put online/);
+  assert.doesNotMatch(built.previewHtml, /open the whole issue in the reader's browser/);
+  assert.doesNotMatch(built.previewHtml, /gets this same text in this same bold layout/);
+  assert.doesNotMatch(built.previewHtml, /readers get this same layout in their browser/);
+  assert.match(built.previewHtml, /Full text of Issue #49 \(a mock is never put online\)/);
+  // A real issue's preview says the opposite, and says one thing about when it goes online.
+  const real = await buildIssue({ issue_number: 49, issue_date: "2026-12-04", markdown: WRITER_ISSUE }, SITE);
+  assert.match(real.previewHtml, /open the whole issue in the reader's browser, in the same bold layout as the email, at \/newsletter\/49\/read\. A subscriber can read it there once the issue is approved and goes online at the time you pick/);
+  assert.match(real.previewHtml, /gets this same text in this same bold layout/);
+  assert.match(real.previewHtml, /Full text of Issue #49 \(readers get this same layout in their browser\)/);
+  // The old, untrue description of the button is gone.
+  assert.doesNotMatch(real.previewHtml, /plainer|in its own layout/);
+  assert.doesNotMatch(real.previewHtml, /goes online when you approve/);
+  assert.doesNotMatch(real.previewHtml, /a mock is never put online/);
 });
 
 // ── Nothing reaches the list ─────────────────────────────────────────
@@ -168,6 +190,9 @@ Deno.test("Send a test works on a mock and says so", async () => {
   assert.equal(ctx.mailer.calls[0].to, "founder@example.org");
   assert.equal(ctx.mailer.calls[0].subject, "[TEST] [MOCK] Issue #49");
   assert.match(ctx.mailer.calls[0].html, /MOCK ISSUE\. A practice copy/);
+  // A test copy of a mock says what its button does: nothing, because a mock is never put online.
+  assert.match(ctx.mailer.calls[0].html, /TEST COPY: this is a practice issue and is never put online, so this button will not open it\./);
+  assert.doesNotMatch(ctx.mailer.calls[0].html, /only after you approve it/);
   assert.equal(ctx.store.sends.size, 0);
   assert.equal(ctx.store.issues.get(49)!.status, "draft");
 });
