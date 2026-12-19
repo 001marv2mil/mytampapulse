@@ -57,6 +57,7 @@ function dependencies(): Deps {
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     token: randomUUID,
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://mytampapulse.com",
+    previewKey: process.env.NEWSLETTER_SECRET,
   };
 }
 
