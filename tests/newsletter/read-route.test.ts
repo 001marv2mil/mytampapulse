@@ -222,14 +222,19 @@ Deno.test("route: a redirect has the private headers too, and it stays on this s
   await withEnv(GOOD_ENV, async () => {
     const loaded = await loadRoute();
     loaded.fake.published.push({ issue_number: 49, issue_date: "2026-12-04", published_markdown: FULL_ISSUE });
+    loaded.fake.subscribers.push({ id: "s", unsubscribe_token: "tok", status: "active", referral_count: 1 });
     const cases: [string, string, string?][] = [
       ["a stranger on a published issue", "/newsletter/49/read", undefined],
       ["a stranger with a cookie nobody owns", "/newsletter/49/read", "sp_token=nobody"],
-      ["an issue nobody published", "/newsletter/50/read", "sp_token=nobody"],
+      // Nobody owns this cookie, so it is sent to the old page for issue 50 (which sends on to the archive, see the next
+      // test); a subscriber, who is known, goes straight to the archive. Either way the visitor ends up in the same place.
+      ["an issue nobody published, a cookie nobody owns", "/newsletter/50/read", "sp_token=nobody"],
+      ["an issue nobody published, a subscriber", "/newsletter/50/read", "sp_token=tok"],
       ["a bad number", "/newsletter/forty/read", "sp_token=nobody"],
       ["a leading zero", "/newsletter/049/read", "sp_token=nobody"],
+      ["an empty link is no link", "/newsletter/049/read?pv=", "sp_token=nobody"],
     ];
-    const wanted = ["/newsletter/49", "/newsletter/49", "/newsletter", "/newsletter", "/newsletter"];
+    const wanted = ["/newsletter/49", "/newsletter/49", "/newsletter/50", "/newsletter", "/newsletter", "/newsletter", "/newsletter"];
     for (const [i, [name, path, cookie]] of cases.entries()) {
       const res = await ask(loaded, path, { cookie });
       assert.equal(res.status, 307, name);
@@ -238,6 +243,61 @@ Deno.test("route: a redirect has the private headers too, and it stays on this s
       assert.equal(to.origin, "http://localhost:3000", name);
       assert.equal(to.pathname + to.search, wanted[i], name);
     }
+    // The old page for an issue nobody published goes on to the archive: the visitor with the unknown cookie ends up there.
+    const oldPage = readFileSync(new URL("../../site/app/newsletter/[issue]/page.tsx", import.meta.url), "utf-8");
+    assert.match(oldPage, /if \(!row\) redirect\("\/newsletter"\);/);
+  });
+});
+
+Deno.test("route: a preview link never ends in a redirect: a bad address gets the expired page with the private headers", async () => {
+  await withEnv(GOOD_ENV, async () => {
+    const loaded = await loadRoute();
+    loaded.fake.rows.set(49, draft(FULL_ISSUE));
+    loaded.fake.subscribers.push({ id: "s", unsubscribe_token: "tok", status: "active", referral_count: 1 });
+    const good = signPreview(KEY, 49, Date.now() + PREVIEW_MS)!;
+    for (const path of [`/newsletter/049/read?pv=${good}`, `/newsletter/forty/read?pv=${good}`, `/newsletter/0/read?pv=junk`, `/newsletter/4.9/read?pv=%20`]) {
+      for (const cookie of [undefined, "sp_token=tok"]) {
+        const res = await ask(loaded, path, { cookie });
+        assert.equal(res.status, 200, path);
+        assert.deepEqual(headersOf(res), PRIVATE, path);
+        assert.equal(await res.text(), expiredPreviewPage(SITE), path);
+      }
+    }
+    // The address segment cannot be read at all, and a link was given: the same page, not the archive.
+    const unreadable = Promise.reject(new Error("no params"));
+    unreadable.catch(() => {});
+    const res = await quiet(() => ask(loaded, `/newsletter/49/read?pv=${good}`, { params: unreadable }));
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), expiredPreviewPage(SITE));
+    // Nothing was read for any of them.
+    assert.deepEqual(loaded.fake.calls, []);
+    assert.deepEqual(loaded.fake.queries, []);
+  });
+});
+
+Deno.test("route: a cookie nobody owns reads no published issue, and one that is 201 characters long reads nothing at all", async () => {
+  await withEnv(GOOD_ENV, async () => {
+    const loaded = await loadRoute();
+    loaded.fake.published.push({ issue_number: 49, issue_date: "2026-12-04", published_markdown: FULL_ISSUE });
+    loaded.fake.subscribers.push({ id: "s", unsubscribe_token: "tok", status: "active", referral_count: 1 });
+    // Nobody owns it: one question about the subscriber, and the list of published issues stays unread.
+    const stranger = await ask(loaded, "/newsletter/49/read", { cookie: "sp_token=nobody" });
+    assert.equal(stranger.status, 307);
+    assert.deepEqual(loaded.fake.queries.map((q) => q.filters[0][1]), ["nobody"]);
+    assert.deepEqual(loaded.fake.calls, []);
+    // A subscriber: asked about first, then the list is read, then the page.
+    const mine = await ask(loaded, "/newsletter/49/read", { cookie: "sp_token=tok" });
+    assert.equal(mine.status, 200);
+    assert.deepEqual(loaded.fake.calls, ["published"]);
+    assert.equal(loaded.fake.queries.length, 2);
+    // Too long to be a token: no question and no read.
+    loaded.fake.calls.length = 0;
+    loaded.fake.queries.length = 0;
+    const long = await ask(loaded, "/newsletter/49/read", { cookie: `sp_token=${"x".repeat(201)}` });
+    assert.equal(long.status, 307);
+    assert.equal(new URL(long.headers.get("location")!).pathname, "/newsletter/49");
+    assert.deepEqual(loaded.fake.queries, []);
+    assert.deepEqual(loaded.fake.calls, []);
   });
 });
 

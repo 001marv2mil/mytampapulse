@@ -199,19 +199,48 @@ const ask = (w: ReturnType<typeof world>, input: Partial<Parameters<typeof resol
 /** The deps for handleRead: the same fake world, plus a fake clock. */
 const handle = (w: ReturnType<typeof world>, nowMs = NOW): HandleDeps => ({ ...w.deps, now: () => nowMs });
 /** The one page every refused preview link gets. */
-const EXPIRED_SENTENCE = "This preview link has expired or is not valid. Open HQ and send yourself a new test email.";
+const EXPIRED_SENTENCE =
+  "This preview link has expired or is not valid. To get a new one, open HQ, open this issue and send yourself a new test email. If someone sent you this link, ask them for a fresh one.";
 const expired: ReadResult = { kind: "html", html: expiredPreviewPage(SITE) };
 /** The exact words the bars end with, as the owner asked for them. */
 const SAMPLES = "The referral count and the share and unsubscribe links below are samples.";
+/** The exact words of the draft bar, for a link that stops working on the given day. */
+const draftBar = (day: string) => `DRAFT PREVIEW. Private and not published. This link stops working on ${day}. ${SAMPLES}`;
+/** The note at the very bottom of every preview page, as the owner asked for it. */
+const END_NOTE = "End of preview. The referral count and the share and unsubscribe links above are samples.";
+/** The end note as the page writes it (a paragraph just before the closing body tag). */
+const END_NOTE_HTML = /<p style="([^"]*)">End of preview\. The referral count and the share and unsubscribe links above are samples\.<\/p>\n<\/body>/;
+
+const BAD_NUMBERS = [0, -1, -49, 1.5, NaN, Infinity, -Infinity, 2 ** 53, 2 ** 64, "49", null, undefined, {}];
 
 Deno.test("rule a: an issue number that is not a positive whole number goes to the archive, touching nothing", async () => {
   const w = world();
   w.rows.set(49, draftRow(FULL_ISSUE));
   publish(w, FULL_ISSUE);
   w.subscribers.set("tok", { id: "s1", referral_count: 1 });
-  for (const bad of [0, -1, -49, 1.5, NaN, Infinity, -Infinity, 2 ** 53, 2 ** 64, "49", null, undefined, {}]) {
-    const reply = await ask(w, { issueNumber: bad as number, preview: token(), cookieToken: "tok" });
-    assert.deepEqual(reply, go("/newsletter"), String(bad));
+  for (const bad of BAD_NUMBERS) {
+    // No link, or an empty one (which counts as none): the archive, even with a cookie.
+    assert.deepEqual(await ask(w, { issueNumber: bad as number, cookieToken: "tok" }), go("/newsletter"), String(bad));
+    assert.deepEqual(await ask(w, { issueNumber: bad as number, cookieToken: "tok", preview: "" }), go("/newsletter"), String(bad));
+    assert.deepEqual(await ask(w, { issueNumber: bad as number, cookieToken: "tok", preview: null }), go("/newsletter"), String(bad));
+  }
+  assert.deepEqual(w.calls, []);
+});
+
+Deno.test("item D: a preview link on an issue number that is no good gets the expired page, never a redirect, and nothing is read", async () => {
+  const w = world();
+  w.rows.set(49, draftRow(FULL_ISSUE.replace("TEASERMARK", "SECRETDRAFTTEXT")));
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 1 });
+  for (const bad of BAD_NUMBERS) {
+    // A good link, a bad one and one made of spaces (not empty, so given): the same page, with or without a cookie.
+    for (const preview of [token(), "junk", "   "]) {
+      for (const cookieToken of [undefined, "tok"]) {
+        const reply = await ask(w, { issueNumber: bad as number, preview, cookieToken });
+        assert.deepEqual(reply, expired, `${String(bad)} / ${preview.slice(0, 6)} / ${cookieToken}`);
+        assert.ok(!html(reply).includes("SECRETDRAFTTEXT") && !html(reply).includes("TEASERMARK"));
+      }
+    }
   }
   assert.deepEqual(w.calls, []);
 });
@@ -227,15 +256,24 @@ Deno.test("the address segment must be plain digits with no leading zero", () =>
   }
 });
 
-Deno.test("an address with a leading zero goes to the archive and touches nothing, preview or not", async () => {
+Deno.test("an address with a leading zero goes to the archive without a link and gets the expired page with one, and touches nothing", async () => {
   const w = world();
   w.rows.set(49, draftRow(FULL_ISSUE));
   publish(w, FULL_ISSUE);
   w.subscribers.set("tok", { id: "s1", referral_count: 1 });
-  for (const issueParam of ["049", "0049", "0"]) {
-    const reply = await handleRead(handle(w), { issueParam, cookieToken: "tok", pv: token() });
-    assert.equal(reply.status, 307, issueParam);
-    assert.equal((reply as { location: string }).location, "/newsletter", issueParam);
+  for (const issueParam of ["049", "0049", "0", "forty-nine", "", "4.9"]) {
+    for (const input of [{ issueParam, cookieToken: "tok" }, { issueParam, cookieToken: "tok", pv: "" }, { issueParam, cookieToken: "tok", pv: null }]) {
+      const reply = await handleRead(handle(w), input);
+      assert.equal(reply.status, 307, issueParam);
+      assert.equal((reply as { location: string }).location, "/newsletter", issueParam);
+    }
+    // With a link (a good one, or not) the answer is a page: the same expired page, with the private headers.
+    for (const pv of [token(), "junk", " "]) {
+      const reply = await handleRead(handle(w), { issueParam, cookieToken: "tok", pv });
+      assert.equal(reply.status, 200, `${issueParam} with a link`);
+      assert.equal((reply as { body: string }).body, expiredPreviewPage(SITE), issueParam);
+      assert.deepEqual(reply.headers, PRIVATE, issueParam);
+    }
   }
   assert.deepEqual(w.calls, []);
 });
@@ -254,16 +292,22 @@ Deno.test("rule b: a private preview shows the draft as it is written now, whole
   assert.ok(page.includes("Stop reading, start going."));
 
   // The bar: right after <body>, the exact words, the date of the last day in Tampa.
-  const bar = `DRAFT PREVIEW. This is a private preview, it is not published. The link stops working on Thursday, December 24, 2026. ${SAMPLES}`;
+  const bar = draftBar("Thursday, December 24, 2026");
+  assert.equal(bar, "DRAFT PREVIEW. Private and not published. This link stops working on Thursday, December 24, 2026. The referral count and the share and unsubscribe links below are samples.");
   assert.equal(SAMPLE_NOTE, SAMPLES);
   assert.equal(count(page, bar), 1);
   assert.ok(page.indexOf("<body>") >= 0 && page.indexOf(bar) > page.indexOf("<body>"));
   assert.match(page, /<body>\s*<div role="note" style="[^"]*">DRAFT PREVIEW\./);
   assert.ok(page.indexOf(bar) < page.indexOf("Tampa Pulse</h1>"), "the bar is under the header");
   assert.ok(!/[\u2013\u2014]/.test(bar));
-  // In the flow of the page, never laid over the header.
+  // The old wording is gone.
+  assert.ok(!page.includes("This is a private preview, it is not published") && !page.includes("The link stops working on"));
+  // In the flow of the page, never laid over the header; the last line is balanced, in the size and weight it always had.
   const style = page.match(/<div role="note" style="([^"]*)"/)![1];
   assert.ok(!/position:\s*(fixed|absolute|sticky)/.test(style), style);
+  assert.match(style, /text-wrap:\s*balance;/);
+  assert.match(style, /font-size: 14px;/);
+  assert.match(style, /font-weight: 700;/);
 
   // Sample values, as in the test email.
   assert.ok(page.includes(`${SITE}/unsubscribe?token=test-preview-token`));
@@ -279,12 +323,12 @@ Deno.test("rule b: the date is the day in Tampa, not in UTC", async () => {
   // 9:30 PM on Thursday December 24 in Tampa is already Friday the 25th in UTC.
   const expires = Date.parse("2026-12-25T02:30:00Z");
   const page = html(await ask(w, { preview: token(49, expires), nowMs: expires - DAY }));
-  assert.ok(page.includes("The link stops working on Thursday, December 24, 2026."));
+  assert.ok(page.includes("This link stops working on Thursday, December 24, 2026."));
   assert.ok(!page.includes("December 25"));
   // Summer time too.
   const july = Date.parse("2026-07-10T03:30:00Z");
   const summer = html(await ask(w, { preview: token(49, july), nowMs: july - DAY }));
-  assert.ok(summer.includes("The link stops working on Thursday, July 9, 2026."));
+  assert.ok(summer.includes("This link stops working on Thursday, July 9, 2026."));
 });
 
 Deno.test("rule b: the preview follows the latest edit of the draft", async () => {
@@ -315,7 +359,7 @@ Deno.test("rule b: an issue that is already published shows what was published, 
   assert.ok(!page.includes("LATEREDIT."));
   assert.ok(page.includes("PRIVATE PREVIEW. This issue is already published."));
   assert.ok(page.includes(`stops working on Thursday, December 24, 2026. ${SAMPLES}</div>`));
-  assert.ok(!page.includes("it is not published"));
+  assert.ok(!page.includes("it is not published") && !page.includes("Private and not published"));
   // A draft row that somehow carries published text still shows the draft.
   w.rows.set(49, draftRow(WRITER_ISSUE.replace("Trust me on this one.", "DRAFTTEXT."), { published_markdown: WRITER_ISSUE.replace("Trust me on this one.", "OLDPUBLISHED.") }));
   const again = html(await ask(w, { preview: token() }));
@@ -381,11 +425,25 @@ Deno.test("rule b: no row for a valid preview is the expired page too, even if t
 
 Deno.test("the expired page is small, friendly, plain, and holds nothing but its own words", () => {
   const page = expiredPreviewPage(SITE);
-  assert.ok(page.includes("<title>Preview link expired</title>"));
+  // Item A: the tab, the words and the button.
+  assert.ok(page.includes("<title>Preview link expired | Tampa Pulse</title>"));
+  assert.equal(count(page, "<title>"), 1);
   assert.ok(page.includes(">Preview link expired</h1>"));
   assert.equal(count(page, EXPIRED_SENTENCE), 1);
-  // A way home, on this site.
-  assert.ok(page.includes(`<a href="${SITE}"`) && page.includes(">Go to Tampa Pulse</a>"));
+  assert.ok(page.includes(`>${EXPIRED_SENTENCE}</p>`));
+  assert.ok(!/[\u2013\u2014]/.test(EXPIRED_SENTENCE));
+  // The old, shorter sentence and the old button are gone.
+  assert.ok(!page.includes("Open HQ and send yourself") && !page.includes("Go to Tampa Pulse"));
+  // A way home, on this site, that says what it is: the public website, not HQ.
+  assert.ok(page.includes(`<a href="${SITE}"`) && page.includes(">Visit the Tampa Pulse website</a>"));
+  assert.equal(count(page, "<a "), 1);
+  // And quieter than the orange pill it was: outlined, smaller, no orange fill. (The orange is only the header band.)
+  const link = page.match(/<a href="[^"]*" style="([^"]*)">Visit the Tampa Pulse website<\/a>/)![1];
+  assert.match(link, /border: 2px solid #14182B;/);
+  assert.ok(!/background/.test(link) && !link.includes("#FF5A36"), link);
+  const px = Number(link.match(/font-size: (\d+)px/)![1]);
+  assert.ok(px >= 14 && px < 17, `the link is ${px}px, the sentence above it is 17px`);
+  assert.equal(count(page, "#FF5A36"), 1);
   assert.ok(page.includes('<meta name="robots" content="noindex, nofollow">'));
   assert.ok(page.includes('<meta name="viewport" content="width=device-width, initial-scale=1.0">'));
   // The site's cream and orange.
@@ -435,7 +493,12 @@ Deno.test("rule c: an issue that is not published goes to the archive, even for 
   publish(w, FULL_ISSUE, 48);
   assert.deepEqual(await ask(w, { cookieToken: "tok" }), go("/newsletter"));
   assert.deepEqual(await ask(w, { cookieToken: "tok", issueNumber: 50 }), go("/newsletter"));
-  assert.ok(!w.calls.some((call) => call.startsWith("sub:")), "asked who the subscriber is before knowing it is published");
+  // Item E: who the reader is comes first, then the list of published issues (only for a real subscriber).
+  assert.deepEqual(w.calls, ["sub:tok", "published", "sub:tok", "published"]);
+  // Somebody nobody knows is not even told whether the issue is published: they go to the old page, which sends them on.
+  w.calls.length = 0;
+  assert.deepEqual(await ask(w, { cookieToken: "nobody", issueNumber: 50 }), go("/newsletter/50"));
+  assert.deepEqual(w.calls, ["sub:nobody"]);
 });
 
 Deno.test("rule d: a published issue without an active subscriber goes to the existing gate page", async () => {
@@ -445,8 +508,81 @@ Deno.test("rule d: a published issue without an active subscriber goes to the ex
   for (const cookieToken of [undefined, null, "", "stranger", "x".repeat(201), "x".repeat(100_000)]) {
     assert.deepEqual(await ask(w, { cookieToken }), go("/newsletter/49"), String(cookieToken).slice(0, 12));
   }
-  // The database is only asked about tokens that could be one.
-  assert.deepEqual(w.calls.filter((call) => call.startsWith("sub:")), ["sub:stranger"]);
+  // The database is only asked about tokens that could be one, and a token nobody owns gets no more than that.
+  assert.deepEqual(w.calls, ["sub:stranger"]);
+});
+
+Deno.test("item E: the cookie's boundary is 200 characters: 200 asks who it is, 201 asks nothing at all", async () => {
+  const w = world();
+  publish(w, FULL_ISSUE);
+  const at200 = "a".repeat(200);
+  const at201 = "a".repeat(201);
+  w.subscribers.set(at200, { id: "sub-200", referral_count: 5 });
+  w.subscribers.set(at201, { id: "sub-201", referral_count: 5 });
+  // Exactly 200: the subscriber is looked up and, being active, reads their page.
+  const page = html(await ask(w, { cookieToken: at200 }));
+  assert.ok(page.includes(`${SITE}?ref=sub-200`) && page.includes(`${SITE}/unsubscribe?token=${at200}"`));
+  assert.deepEqual(w.calls, [`sub:${at200}`, "published"]);
+  // 201: the gate, with zero reads of any kind, even though a subscriber with that very token exists.
+  w.calls.length = 0;
+  assert.deepEqual(await ask(w, { cookieToken: at201 }), go("/newsletter/49"));
+  assert.deepEqual(w.calls, []);
+  // The same on the whole request.
+  assert.equal(redirect307(await handleRead(handle(w), { issueParam: "49", cookieToken: at201 })).location, "/newsletter/49");
+  assert.deepEqual(w.calls, []);
+  assert.ok(page200(await handleRead(handle(w), { issueParam: "49", cookieToken: at200 })).body.includes("sub-200"));
+  assert.deepEqual(w.calls, [`sub:${at200}`, "published"]);
+  // A cookie of 200 that nobody owns: asked about, then the gate, and the published issues are never read.
+  w.calls.length = 0;
+  assert.deepEqual(await ask(w, { cookieToken: "b".repeat(200) }), go("/newsletter/49"));
+  assert.deepEqual(w.calls, [`sub:${"b".repeat(200)}`]);
+});
+
+Deno.test("item E: a cookie nobody owns reads nothing from the published issues, whatever the issue", async () => {
+  const w = world();
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 0 });
+  for (const issueNumber of [49, 50, 1]) {
+    // The gate for this very issue, and the old page decides the rest.
+    assert.deepEqual(await ask(w, { issueNumber, cookieToken: "unknown" }), go(`/newsletter/${issueNumber}`));
+    assert.ok(!w.calls.includes("published"), `issue ${issueNumber}: the list of published issues was read for an unknown token`);
+  }
+  assert.deepEqual(w.calls, ["sub:unknown", "sub:unknown", "sub:unknown"]);
+  // Through the whole request too.
+  w.calls.length = 0;
+  for (const issueParam of ["49", "50"]) {
+    assert.equal(redirect307(await handleRead(handle(w), { issueParam, cookieToken: "unknown" })).location, `/newsletter/${issueParam}`);
+  }
+  assert.deepEqual(w.calls, ["sub:unknown", "sub:unknown"]);
+  // The old page for an issue nobody published sends the visitor on to the archive, so the visitor ends up in the
+  // same place as before this change (which went to the archive at once). The old page is not changed by this feature.
+  const old = read("site/app/newsletter/[issue]/page.tsx");
+  assert.match(old, /const published = await getPublishedIssues\(\);\s*const row = published\.find\(\(p\) => p\.issue_number === issueNumber\);[^]*?if \(!row\) redirect\("\/newsletter"\);/);
+  // An active subscriber on an issue nobody published still goes straight to the archive, as before.
+  w.calls.length = 0;
+  assert.deepEqual(await ask(w, { issueNumber: 50, cookieToken: "tok" }), go("/newsletter"));
+  assert.deepEqual(w.calls, ["sub:tok", "published"]);
+});
+
+Deno.test("item E: a subscriber is looked up before the list of issues, and a lookup that fails still ends at the gate", async () => {
+  const order: string[] = [];
+  const w = world();
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 0 });
+  const getPublished = w.deps.getPublished;
+  const findSubscriber = w.deps.findSubscriber;
+  w.deps.getPublished = async () => (order.push("published"), await getPublished());
+  w.deps.findSubscriber = async (t) => (order.push("subscriber"), await findSubscriber(t));
+  html(await ask(w, { cookieToken: "tok" }));
+  assert.deepEqual(order, ["subscriber", "published"]);
+  // The lookup throws: the gate, and the list is not read.
+  order.length = 0;
+  w.deps.findSubscriber = async () => {
+    order.push("subscriber");
+    throw new Error("down");
+  };
+  assert.deepEqual(await quiet(() => ask(w, { cookieToken: "tok" })), go("/newsletter/49"));
+  assert.deepEqual(order, ["subscriber"]);
 });
 
 Deno.test("no valid preview and no cookie: straight to the issue's own page, without reading the list of published issues", async () => {
@@ -467,9 +603,9 @@ Deno.test("no valid preview and no cookie: straight to the issue's own page, wit
     assert.equal((reply as { location: string }).location, `/newsletter/${issueParam}`);
   }
   assert.deepEqual(w.calls, [], "the database was read for a visitor with no cookie");
-  // A plausible cookie still checks that the issue is published first, then who the subscriber is.
+  // A plausible cookie asks who the subscriber is, and when nobody owns it that is all that is read.
   assert.deepEqual(await ask(w, { cookieToken: "stranger" }), go("/newsletter/49"));
-  assert.deepEqual(w.calls, ["published", "sub:stranger"]);
+  assert.deepEqual(w.calls, ["sub:stranger"]);
 });
 
 Deno.test("rule e: an active subscriber reads the published issue with their own values", async () => {
@@ -508,13 +644,13 @@ Deno.test("rule e: a token with odd characters cannot break out of the unsubscri
 
 // The two rules the web page adds to the email's head, word for word as asked.
 const WEB_CSS = [
-  '@media (min-width:700px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }',
-  'p > a[href*="/unsubscribe"], p > a[href$="mytampapulse.com"], p > a[href*="instagram.com"] { display:inline-block; padding:12px 8px; }',
+  '@media (min-width:640px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }',
+  'table[bgcolor="#E9E3DA"] > tbody > tr > td > table > tbody > tr:last-child > td > div > p:last-child > a { display:inline-block; padding:12px 8px; }',
 ];
 const WEB_STYLE_BLOCK = `  <style>\n${WEB_CSS.join("\n")}\n</style>\n</head>`;
 const TITLE_49 = "Tampa Pulse Issue #49, December 04th to December 10th, 2026";
 
-Deno.test("the subscriber's page and the preview page are the email layout plus four small changes", async () => {
+Deno.test("the subscriber's page and the preview page are the email layout plus a few small changes", async () => {
   const built = await buildIssue({ issue_number: 49, issue_date: "2026-12-04", markdown: FULL_ISSUE }, SITE);
   const w = world();
   publish(w, FULL_ISSUE);
@@ -522,17 +658,20 @@ Deno.test("the subscriber's page and the preview page are the email layout plus 
   w.subscribers.set("sub-token", { id: "sub-id", referral_count: 3 });
   const plain = renderFullIssueHTML(built.parsed, SITE, `${SITE}/unsubscribe?token=sub-token`, 49, "sub-token", "sub-id", 3);
 
-  // The four changes, taken off again: the robots line, the title, the web-only styles (and, for a preview, its bar).
-  const undress = (page: string) => {
+  // The changes, taken off again: the robots line, the title, the web-only styles (and, for a preview, its bar, its end
+  // note and the "Draft: " at the start of the title).
+  const undress = (page: string, titleStart = "") => {
     assert.equal(count(page, WEB_STYLE_BLOCK), 1, "the web styles are in the head once, as the last thing before </head>");
     return page
       .replace('\n  <meta name="robots" content="noindex, nofollow">', "")
-      .replace(`<title>${TITLE_49}</title>`, "<title>Issue #49</title>")
+      .replace(`<title>${titleStart}${TITLE_49}</title>`, "<title>Issue #49</title>")
       .replace(WEB_STYLE_BLOCK, "</head>");
   };
   const theirs = html(await ask(w, { cookieToken: "sub-token" }));
   assert.equal(undress(theirs), plain);
   assert.notEqual(theirs, plain);
+  // The subscriber's page has no bar, no end note and the plain title.
+  assert.ok(!theirs.includes('role="note"') && !theirs.includes("End of preview") && !theirs.includes("Draft:"));
   assert.ok(theirs.includes('<meta name="robots" content="noindex, nofollow">'));
   assert.equal(count(theirs, "<title>"), 1);
   assert.ok(theirs.includes(`<title>${TITLE_49}</title>`));
@@ -545,7 +684,9 @@ Deno.test("the subscriber's page and the preview page are the email layout plus 
   // The preview: the same, with sample values, and one bar.
   const sample = renderFullIssueHTML(built.parsed, SITE, `${SITE}/unsubscribe?token=test-preview-token`, 49, "test-preview-token", "sample-subscriber-id", 2);
   const preview = html(await ask(w, { preview: token() }));
-  const withoutBar = undress(preview).replace(/<body>\n<div role="note"[^>]*>[^<]*<\/div>/, "<body>");
+  const withoutBar = undress(preview, "Draft: ")
+    .replace(/<body>\n<div role="note"[^>]*>[^<]*<\/div>/, "<body>")
+    .replace(END_NOTE_HTML, "</body>");
   assert.equal(withoutBar, sample);
 });
 
@@ -584,6 +725,118 @@ Deno.test("the title, the robots line and the bar are written with function repl
   assert.ok(out.includes(`</title>${WEB_STYLE_BLOCK}`));
   assert.ok(out.indexOf("<style>") < out.indexOf("</head>"));
   assert.ok(!/[\u2013\u2014]/.test(WEB_CSS.join("")));
+  // An end note goes in just before the closing body tag, as given (dollar signs and all), and only when asked for.
+  const ended = wrapReadPage(shell, { title: "T", end: `<p>END $& $1 $' $$</p>` });
+  assert.ok(ended.includes(`<p>$& $1 $' $$ x</p><p>END $& $1 $' $$</p>\n</body></html>`));
+  assert.equal(count(ended, "END"), 1);
+  assert.equal(wrapReadPage(shell, { title: "T" }).includes("END"), false);
+  // With a bar too: the bar after <body>, the note before </body>, nothing else moved.
+  const both = wrapReadPage(shell, { title: "T", bar: "<div>BAR</div>", end: "<p>END</p>" });
+  assert.ok(both.includes("<body><div>BAR</div><p>$& $1 $' $$ x</p><p>END</p>\n</body></html>"));
+  // No closing body tag: the note is added at the end rather than lost.
+  assert.ok(wrapReadPage("<html><head></head><body><p>x</p>", { title: "T", end: "<p>END</p>" }).endsWith("<p>x</p>\n<p>END</p>"));
+});
+
+Deno.test("item C: the tap area rule finds the footer links by where they sit, whatever the site address looks like", () => {
+  // The rule is: column table > last row > its div > the LAST paragraph > links. Check that the email's markup really has
+  // that shape: the column table inside the page's outer table, the footer as its last row, the links in the last paragraph.
+  // (The browser side of this, 4 drafts at 4 widths, is measured in headless Edge, not here.)
+  const rule = WEB_CSS[1];
+  assert.equal(rule.split(" { ")[0], 'table[bgcolor="#E9E3DA"] > tbody > tr > td > table > tbody > tr:last-child > td > div > p:last-child > a');
+  assert.ok(!/href/.test(rule), "the rule must not look at any address");
+  for (const site of ["https://www.mytampapulse.com", "https://mytampapulse.com", "https://mytampapulse.com/", "http://localhost:3999", "https://staging.example.org/some/path"]) {
+    for (const markdown of [FULL_ISSUE, WRITER_ISSUE]) {
+      const parsed = parseIssue(49, markdown);
+      const full = renderFullIssueHTML(parsed, site, `${site}/unsubscribe?token=t`, 49, "t", "s", 1);
+      assert.match(full, /<table [^>]*bgcolor="#E9E3DA"[^>]*><tr><td align="center" style="padding: 0;">\s*(?:<!--[^]*?-->\s*)?<table [^>]*bgcolor="#ffffff"[^>]*max-width: 600px/, site);
+      // The last row of the column is the footer: a div with the closing paragraph, then the paragraph with the three links.
+      const lastRow = full.slice(full.lastIndexOf("<tr>"));
+      // (No paragraph inside a paragraph, and exactly two paragraphs in the div: the closing lines, then the links.)
+      const footer = lastRow.match(/^<tr><td [^>]*><div style="text-align: center;">\s*<p [^>]*>(?:(?!<\/?p[\s>])[^])*<\/p>\s*<p [^>]*>((?:(?!<\/?p[\s>])[^])*)<\/p>\s*<\/div><\/td><\/tr>\s*<\/table>/);
+      assert.ok(footer, `${site}: the footer is not the last row, with the links in its last paragraph`);
+      const anchors = [...footer![1].matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[2], m[1]]);
+      assert.deepEqual(anchors.map((a) => a[0]), ["Website", "Instagram", "Unsubscribe"], site);
+      assert.equal(anchors[0][1], site);
+      assert.equal(anchors[2][1], `${site}/unsubscribe?token=t`);
+      assert.equal(count(footer![1], "<a "), 3);
+      // Nothing after the footer paragraph can be taken for "the last paragraph": it is the only last-child paragraph in that row.
+      assert.equal(count(lastRow.slice(0, lastRow.indexOf("</table>")), "<tr>"), 1);
+    }
+  }
+});
+
+Deno.test("item B: every preview ends with a small centred note, and the subscriber's page has none", async () => {
+  const w = world();
+  w.rows.set(49, draftRow(FULL_ISSUE));
+  // A draft, and an issue that is already published: both bars, both end notes.
+  const draftPage = html(await ask(w, { preview: token() }));
+  w.rows.set(49, draftRow(WRITER_ISSUE, { status: "sent", published_markdown: WRITER_ISSUE, published_at: "2026-12-04T13:00:00Z" }));
+  const livePage = html(await ask(w, { preview: token() }));
+  for (const [name, page] of [["draft", draftPage], ["published", livePage]] as const) {
+    assert.equal(count(page, END_NOTE), 1, name);
+    assert.equal(count(page, "End of preview"), 1, name);
+    // Just before </body>, the last thing on the page, after the whole email layout.
+    const found = page.match(END_NOTE_HTML);
+    assert.ok(found, `${name}: the note is not the last thing before the closing body tag`);
+    assert.ok(page.endsWith(`${found![0]}\n</html>`), name);
+    assert.ok(page.indexOf(END_NOTE) > page.lastIndexOf("</table>"), `${name}: the note is not below the layout`);
+    // 14px, a muted ink colour, 20px above and below, never wider than 600px, centred; no background of its own.
+    const style = found![1];
+    assert.match(style, /font-size: 14px;/);
+    assert.match(style, /color: #5A6072;/);
+    assert.match(style, /padding: 20px 16px;/);
+    assert.match(style, /max-width: 600px;/);
+    assert.match(style, /margin: 0 auto;/);
+    assert.match(style, /text-align: center;/);
+    assert.ok(!/background/.test(style) && !/position:/.test(style), style);
+    // Plain words, no dashes, and one bar only.
+    assert.ok(!/[\u2013\u2014]/.test(END_NOTE));
+    assert.equal(count(page, 'role="note"'), 1, name);
+  }
+  // The same words in both bars' last sentence, once each, below the issue's own header.
+  assert.equal(count(draftPage, SAMPLES), 1);
+  assert.equal(count(livePage, SAMPLES), 1);
+  // The subscriber's view: none of it, and it ends as the email layout does.
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 0 });
+  const mine = html(await ask(w, { cookieToken: "tok" }));
+  assert.ok(!mine.includes("End of preview") && !mine.includes("samples.") && !mine.includes('role="note"'));
+  assert.ok(mine.endsWith("</table>\n</body>\n</html>"));
+});
+
+Deno.test("item B: the draft preview's tab says Draft, the published preview's tab and the subscriber's tab do not", async () => {
+  const w = world();
+  w.rows.set(49, draftRow(FULL_ISSUE));
+  const tab = (page: string) => page.match(/<title>([^<]*)<\/title>/)![1];
+  assert.equal(tab(html(await ask(w, { preview: token() }))), `Draft: ${TITLE_49}`);
+  // Everything the title already did stays: escaping, hyphens for long dashes, one title only.
+  w.rows.set(49, draftRow(FULL_ISSUE.replace("### December 04th to December 10th, 2026", `### December 04th \u2013 <b>10th</b> & "Co", 2026`)));
+  const odd = html(await ask(w, { preview: token() }));
+  assert.equal(tab(odd), "Draft: Tampa Pulse Issue #49, December 04th - &lt;b&gt;10th&lt;/b&gt; &amp; &quot;Co&quot;, 2026");
+  assert.equal(count(odd, "<title>"), 1);
+  // A published issue (the PRIVATE PREVIEW bar) and a subscriber: the plain title, as before.
+  w.rows.set(49, draftRow(FULL_ISSUE, { status: "sent", published_markdown: FULL_ISSUE, published_at: "2026-12-04T13:00:00Z" }));
+  assert.equal(tab(html(await ask(w, { preview: token() }))), TITLE_49);
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 0 });
+  assert.equal(tab(html(await ask(w, { cookieToken: "tok" }))), TITLE_49);
+});
+
+Deno.test("item B: the PRIVATE PREVIEW bar keeps its own true words, ends with the same sentence and balances its lines like the draft bar", async () => {
+  const w = world();
+  w.rows.set(49, draftRow(WRITER_ISSUE, { status: "sent", published_markdown: WRITER_ISSUE, published_at: "2026-12-04T13:00:00Z" }));
+  const live = html(await ask(w, { preview: token() }));
+  const bar = live.match(/<div role="note" style="([^"]*)">([^<]*)<\/div>/)!;
+  assert.equal(bar[2], `PRIVATE PREVIEW. This issue is already published. This link is a private preview and stops working on Thursday, December 24, 2026. ${SAMPLES}`);
+  assert.match(bar[1], /text-wrap:\s*balance;/);
+  assert.match(bar[1], /font-size: 14px;/);
+  assert.match(bar[1], /font-weight: 700;/);
+  w.rows.set(49, draftRow(WRITER_ISSUE));
+  const draft = html(await ask(w, { preview: token() }));
+  const draftStyle = draft.match(/<div role="note" style="([^"]*)"/)![1];
+  assert.equal(draftStyle, bar[1], "both bars look the same");
+  // Both end with the very same sentence.
+  assert.ok(bar[2].endsWith(SAMPLES) && draft.includes(`${SAMPLES}</div>`));
 });
 
 Deno.test("the tab title is the issue number and the issue's own date line, with long dashes turned into hyphens and everything escaped", async () => {
@@ -593,14 +846,15 @@ Deno.test("the tab title is the issue number and the issue's own date line, with
     w.rows.set(49, draftRow(markdown));
     return html(await ask(w, { preview: token() })).match(/<title>([^<]*)<\/title>/)![1];
   };
-  assert.equal(await title(FULL_ISSUE), "Tampa Pulse Issue #49, December 04th to December 10th, 2026");
-  assert.equal(await title(withDate("### December 17th to December 23rd, 2026")), "Tampa Pulse Issue #49, December 17th to December 23rd, 2026");
+  // A draft preview's tab starts with "Draft: " (item B); the rest is the title the page always had.
+  assert.equal(await title(FULL_ISSUE), "Draft: Tampa Pulse Issue #49, December 04th to December 10th, 2026");
+  assert.equal(await title(withDate("### December 17th to December 23rd, 2026")), "Draft: Tampa Pulse Issue #49, December 17th to December 23rd, 2026");
   // A long dash in the date line is a hyphen in the title (the words this page adds have none).
-  assert.equal(await title(withDate("### December 04th \u2013 December 10th, 2026")), "Tampa Pulse Issue #49, December 04th - December 10th, 2026");
-  assert.equal(await title(withDate("### December 04th \u2014 10th, 2026")), "Tampa Pulse Issue #49, December 04th - 10th, 2026");
+  assert.equal(await title(withDate("### December 04th \u2013 December 10th, 2026")), "Draft: Tampa Pulse Issue #49, December 04th - December 10th, 2026");
+  assert.equal(await title(withDate("### December 04th \u2014 10th, 2026")), "Draft: Tampa Pulse Issue #49, December 04th - 10th, 2026");
   // Text in the date line is text, not markup.
-  assert.equal(await title(withDate(`### December 04th to <b>10th</b> & "Co", 2026`)), "Tampa Pulse Issue #49, December 04th to &lt;b&gt;10th&lt;/b&gt; &amp; &quot;Co&quot;, 2026");
-  // The subscriber's tab says the same, and no title ever has a bar or a long dash.
+  assert.equal(await title(withDate(`### December 04th to <b>10th</b> & "Co", 2026`)), "Draft: Tampa Pulse Issue #49, December 04th to &lt;b&gt;10th&lt;/b&gt; &amp; &quot;Co&quot;, 2026");
+  // The subscriber's tab is the plain title, and no title ever has a bar or a long dash.
   publish(w, FULL_ISSUE);
   w.subscribers.set("tok", { id: "s1", referral_count: 0 });
   assert.ok(html(await ask(w, { cookieToken: "tok" })).includes(`<title>${TITLE_49}</title>`));
@@ -612,21 +866,22 @@ Deno.test("the bar holds only its own words and a date, whatever the header of t
   w.rows.set(49, draftRow(FULL_ISSUE.replace("## The Bay, Simplified", `## The Bay <b>x</b> "q" & Co`)));
   const page = html(await ask(w, { preview: token() }));
   const bar = page.match(/<div role="note"[^>]*>([^<]*)<\/div>/)![1];
-  assert.equal(bar, `DRAFT PREVIEW. This is a private preview, it is not published. The link stops working on Thursday, December 24, 2026. ${SAMPLES}`);
+  assert.equal(bar, draftBar("Thursday, December 24, 2026"));
   assert.ok(page.includes("The Bay &lt;b&gt;x&lt;/b&gt; &quot;q&quot; &amp; Co"));
   assert.ok(!page.includes("<b>x</b>"));
 });
 
-Deno.test("trouble anywhere sends the reader to the old page, never an error", async () => {
-  // The database throws on the row.
+Deno.test("trouble anywhere sends a reader to the old page, never an error (and a preview link to the expired page, never a redirect)", async () => {
+  // The database throws on the row. With a link that was given: the expired page (item D), and the log says why.
   const a = world();
   a.deps.getRow = async () => {
     throw new Error("connection reset by 10.0.0.5 with secret-detail");
   };
-  assert.deepEqual(await quiet(() => ask(a, { preview: token() })), go("/newsletter/49"));
+  assert.deepEqual(await quiet(() => ask(a, { preview: token() })), expired);
 
   // On the list of published issues, and on the subscriber.
   const b = world();
+  b.subscribers.set("tok", { id: "s", referral_count: 0 });
   b.deps.getPublished = async () => {
     throw new Error("down");
   };
@@ -642,13 +897,19 @@ Deno.test("trouble anywhere sends the reader to the old page, never an error", a
   for (const bad of ["nothing here", "", "# Tampa Pulse\n", FULL_ISSUE.replace(/### December[^\n]*\n/, "")]) {
     const d = world();
     d.rows.set(49, draftRow(bad));
-    assert.deepEqual(await quiet(() => ask(d, { preview: token() })), go("/newsletter/49"), JSON.stringify(bad.slice(0, 30)));
+    // A good link on such a draft: the expired page, no redirect and none of the text (item D).
+    assert.deepEqual(await quiet(() => ask(d, { preview: token() })), expired, JSON.stringify(bad.slice(0, 30)));
+    assert.deepEqual(await quiet(() => ask(d, { preview: token(), cookieToken: "tok" })), expired);
+    // Without a link there is nothing to show and nobody to send a page to: the old page, as before.
+    assert.deepEqual(await quiet(() => ask(d, { cookieToken: "tok" })), go("/newsletter/49"));
     const e = world();
     publish(e, bad);
     e.subscribers.set("tok", { id: "s", referral_count: 0 });
     assert.deepEqual(await quiet(() => ask(e, { cookieToken: "tok" })), go("/newsletter/49"), JSON.stringify(bad.slice(0, 30)));
+    // A link on an issue that is published with such text: the expired page as well.
+    assert.deepEqual(await quiet(() => ask(e, { preview: token(), cookieToken: "tok" })), expired);
   }
-  // The log says what happened without the page text.
+  // The log says what happened without the page text, for the link case too.
   const messages: string[] = [];
   const original = console.error;
   console.error = (...args: unknown[]) => void messages.push(args.map(String).join(" "));
@@ -658,6 +919,105 @@ Deno.test("trouble anywhere sends the reader to the old page, never an error", a
     console.error = original;
   }
   assert.ok(messages.length >= 1);
+  assert.ok(messages.some((line) => line.includes("Could not show issue 49")));
+});
+
+Deno.test("item D: a good preview link on a draft that cannot be made into a page (no date line) is the expired page, never a redirect and never draft text", async () => {
+  const w = world();
+  const noDate = FULL_ISSUE.replace(/### December[^\n]*\n/, "").replace("TEASERMARK", "SECRETDRAFTTEXT");
+  w.rows.set(49, draftRow(noDate));
+  // The page cannot be built (the log says so: the failure path ran, not the "link does not check out" path).
+  const logged: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void logged.push(args.map(String).join(" "));
+  let reply: ReadResult;
+  try {
+    reply = await ask(w, { preview: token() });
+  } finally {
+    console.error = original;
+  }
+  assert.ok(logged.some((line) => line.includes("Could not show issue 49 in the browser") && line.includes("no date")), logged.join("|").slice(0, 200));
+  assert.equal(reply.kind, "html");
+  assert.equal(html(reply), expiredPreviewPage(SITE));
+  assert.ok(!html(reply).includes("SECRETDRAFTTEXT"));
+  assert.deepEqual(w.calls, ["row:49"]);
+  // Through the whole request: a 200 with the private headers, not a 307.
+  const whole = page200(await quiet(() => handleRead(handle(w), { issueParam: "49", pv: token() })));
+  assert.equal(whole.body, expiredPreviewPage(SITE));
+  assert.deepEqual(whole.headers, PRIVATE);
+  // The same draft without a link still goes to the old page, as before.
+  assert.equal(redirect307(await quiet(() => handleRead(handle(w), { issueParam: "49" }))).location, "/newsletter/49");
+});
+
+Deno.test("item D: whatever the address, the link, the cookie, the database or the clock, a given preview link is answered with a page, never a redirect", async () => {
+  const boom = (): never => {
+    throw new Error("boom with secret-detail");
+  };
+  const noDate = FULL_ISSUE.replace(/### December[^\n]*\n/, "");
+  type Setup = (w: ReturnType<typeof world>, deps: HandleDeps) => void;
+  const worlds: [string, Setup][] = [
+    ["a good draft", (w) => w.rows.set(49, draftRow(FULL_ISSUE))],
+    ["no such issue", () => {}],
+    ["a draft with no date line", (w) => w.rows.set(49, draftRow(noDate))],
+    ["text that is not an issue", (w) => w.rows.set(49, draftRow("nothing here"))],
+    ["a practice copy", (w) => w.rows.set(49, draftRow(MOCK_ISSUE))],
+    ["the row read fails", (w) => (w.deps.getRow = async () => boom())],
+    ["the row read throws at once", (w) => (w.deps.getRow = boom)],
+    ["the list of published issues fails", (w) => { w.rows.set(49, draftRow(FULL_ISSUE)); publish(w, FULL_ISSUE); w.deps.getPublished = async () => boom(); }],
+    ["the subscriber lookup fails", (w) => { w.rows.set(49, draftRow(FULL_ISSUE)); publish(w, FULL_ISSUE); w.deps.findSubscriber = async () => boom(); }],
+    ["published, with the draft too", (w) => { w.rows.set(49, draftRow(FULL_ISSUE)); publish(w, FULL_ISSUE); }],
+  ];
+  const clocks: [string, boolean][] = [["a working clock", true], ["a clock that fails", false]];
+  const links: [string, string][] = [
+    ["the good link", token()],
+    ["a link that ran out", token(49, NOW - 1)],
+    ["a link for another issue", token(50)],
+    ["junk", "junk"],
+    ["spaces", " "],
+    ["a very long link", "x".repeat(5000)],
+  ];
+  let checked = 0;
+  let opened = 0;
+  const original = console.error;
+  console.error = () => {};
+  try {
+    for (const issueParam of ["49", "049", "0", "abc", "", "50", "1e3", "9".repeat(15), "9".repeat(16), "4.9"]) {
+      for (const [worldName, setup] of worlds) {
+        for (const [clockName, clockWorks] of clocks) {
+          for (const [linkName, pv] of links) {
+            for (const cookieToken of [undefined, "tok", "x".repeat(300)]) {
+              const w = world();
+              w.subscribers.set("tok", { id: "s1", referral_count: 1 });
+              const deps = handle(w);
+              setup(w, deps);
+              Object.assign(deps, { ...w.deps, now: clockWorks ? deps.now : boom });
+              const reply = await handleRead(deps, { issueParam, cookieToken, pv });
+              const name = `${issueParam} / ${worldName} / ${clockName} / ${linkName} / ${String(cookieToken).slice(0, 4)}`;
+              assert.equal(reply.status, 200, name);
+              assert.deepEqual(reply.headers, PRIVATE, name);
+              const body = (reply as { body: string }).body;
+              assert.ok(!body.includes("secret-detail") && !body.includes("at file:"), name);
+              if (body === expiredPreviewPage(SITE)) {
+                assert.ok(!body.includes("NEWTOWNMARK"), name);
+              } else {
+                // The only other page is the draft itself, and only for the good link on issue 49 with a working clock and a good draft.
+                opened++;
+                assert.ok(issueParam === "49" && linkName === "the good link" && clockWorks, name);
+                assert.ok(worldName === "a good draft" || worldName === "published, with the draft too" || worldName === "the list of published issues fails" || worldName === "the subscriber lookup fails", name);
+                assert.ok(body.includes("DRAFT PREVIEW.") && body.includes("NEWTOWNMARK"), name);
+              }
+              checked++;
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    console.error = original;
+  }
+  // 10 addresses x 10 worlds x 2 clocks x 6 links x 3 cookies: every case was really run.
+  assert.equal(checked, 10 * worlds.length * clocks.length * links.length * 3);
+  assert.ok(opened > 0, "the good link never opened the draft");
 });
 
 // ── The old output has not moved ─────────────────────────────────────
@@ -1018,16 +1378,19 @@ Deno.test("handleRead: the private headers are exactly these, and a page and a r
     expired: await handleRead(handle(w), { issueParam: "49", pv: token(49, NOW - 1) }),
     stranger: await handleRead(handle(w), { issueParam: "49" }),
     unpublished: await handleRead(handle(w), { issueParam: "50", cookieToken: "tok" }),
-    badNumber: await handleRead(handle(w), { issueParam: "forty-nine", cookieToken: "tok", pv: token() }),
+    badNumber: await handleRead(handle(w), { issueParam: "forty-nine", cookieToken: "tok" }),
+    // Item D: with a link that was given, a bad number is a page (the expired one), not a redirect.
+    badNumberWithLink: await handleRead(handle(w), { issueParam: "forty-nine", cookieToken: "tok", pv: token() }),
   };
   assert.deepEqual(
     Object.fromEntries(Object.entries(replies).map(([name, reply]) => [name, reply.status])),
-    { subscriber: 200, preview: 200, expired: 200, stranger: 307, unpublished: 307, badNumber: 307 }
+    { subscriber: 200, preview: 200, expired: 200, stranger: 307, unpublished: 307, badNumber: 307, badNumberWithLink: 200 }
   );
   for (const [name, reply] of Object.entries(replies)) assert.deepEqual(reply.headers, PRIVATE, name);
   assert.equal(redirect307(replies.stranger).location, "/newsletter/49");
   assert.equal(redirect307(replies.unpublished).location, "/newsletter");
   assert.equal(redirect307(replies.badNumber).location, "/newsletter");
+  assert.equal(page200(replies.badNumberWithLink).body, expiredPreviewPage(SITE));
   // Each answer has its own copy of the headers: changing one changes nothing else.
   page200(replies.subscriber).headers["Cache-Control"] = "public";
   assert.equal(PRIVATE_HEADERS["Cache-Control"], "private, no-store, max-age=0");
@@ -1042,7 +1405,7 @@ Deno.test("handleRead: a preview signed for a day from now opens, and the same l
   // On the fake clock: now, a day later to the millisecond, then one millisecond more.
   const open = page200(await handleRead(handle(w, NOW), { issueParam: "49", pv }));
   assert.ok(open.body.includes("DRAFT PREVIEW.") && open.body.includes("NEWTOWNMARK"));
-  assert.ok(open.body.includes("The link stops working on Friday, December 18, 2026."));
+  assert.ok(open.body.includes("This link stops working on Friday, December 18, 2026."));
   assert.ok(page200(await handleRead(handle(w, NOW + DAY), { issueParam: "49", pv })).body.includes("DRAFT PREVIEW."));
   const late = page200(await handleRead(handle(w, NOW + DAY + 1), { issueParam: "49", pv }));
   assert.equal(late.body, expiredPreviewPage(SITE));
@@ -1096,11 +1459,12 @@ Deno.test("handleRead: what the subscriber lookup gives is what the page shows, 
   const draftOnly = world();
   draftOnly.rows.set(49, draftRow(FULL_ISSUE.replace("TEASERMARK", "DRAFTSECRET")));
   const viaCookie = redirect307(await handleRead(handle(draftOnly), { issueParam: "49", cookieToken: token() }));
-  assert.equal(viaCookie.location, "/newsletter");
-  assert.ok(!draftOnly.calls.includes("row:49"));
+  // Nobody owns that cookie: the old page for this issue, which (nothing is published) sends on to the archive.
+  assert.equal(viaCookie.location, "/newsletter/49");
+  assert.ok(!draftOnly.calls.includes("row:49") && !draftOnly.calls.includes("published"));
 });
 
-Deno.test("handleRead: trouble of any kind is a redirect to the issue's page or the archive, with the private headers, never a throw", async () => {
+Deno.test("handleRead: trouble of any kind is a redirect to the issue's page or the archive when no preview link was given, with the private headers, never a throw", async () => {
   const boom = (): never => {
     throw new Error("connection reset by 10.0.0.5 with secret-detail");
   };
@@ -1109,14 +1473,14 @@ Deno.test("handleRead: trouble of any kind is a redirect to the issue's page or 
   console.error = (...args: unknown[]) => void seen.push(args.map(String).join(" "));
   try {
     type Setup = (w: ReturnType<typeof world>, deps: HandleDeps) => void;
-    const cases: [string, Setup, { issueParam: string; cookieToken?: string; pv?: string }, string][] = [
-      ["the row read fails on a good preview", (w) => (w.deps.getRow = async () => boom()), { issueParam: "49", pv: token() }, "/newsletter/49"],
-      ["the list of published issues fails", (w) => (w.deps.getPublished = async () => boom()), { issueParam: "49", cookieToken: "tok" }, "/newsletter/49"],
+    const cases: [string, Setup, { issueParam: string; cookieToken?: string; pv?: string | null }, string][] = [
+      ["the list of published issues fails", (w) => { w.subscribers.set("tok", { id: "s", referral_count: 0 }); w.deps.getPublished = async () => boom(); }, { issueParam: "49", cookieToken: "tok" }, "/newsletter/49"],
       ["the subscriber lookup fails", (w) => { publish(w, FULL_ISSUE); w.deps.findSubscriber = async () => boom(); }, { issueParam: "49", cookieToken: "tok" }, "/newsletter/49"],
       ["a lookup throws at once, not in a promise", (w) => { publish(w, FULL_ISSUE); w.deps.findSubscriber = boom; }, { issueParam: "49", cookieToken: "tok" }, "/newsletter/49"],
-      ["the clock fails", (_w, deps) => { deps.now = boom; }, { issueParam: "49", pv: token() }, "/newsletter/49"],
-      ["the text cannot be made into a page", (w) => w.rows.set(49, draftRow("nothing here")), { issueParam: "49", pv: token() }, "/newsletter/49"],
-      ["a bad number and the database fails", (w) => (w.deps.getPublished = async () => boom()), { issueParam: "abc", cookieToken: "tok", pv: token() }, "/newsletter"],
+      ["the clock fails and there is no link", (_w, deps) => { deps.now = boom; }, { issueParam: "49" }, "/newsletter/49"],
+      ["the clock fails and the link is empty", (_w, deps) => { deps.now = boom; }, { issueParam: "49", pv: "" }, "/newsletter/49"],
+      ["the text cannot be made into a page, for a subscriber", (w) => { publish(w, "nothing here"); w.subscribers.set("tok", { id: "s", referral_count: 0 }); }, { issueParam: "49", cookieToken: "tok" }, "/newsletter/49"],
+      ["a bad number and the database fails", (w) => (w.deps.getPublished = async () => boom()), { issueParam: "abc", cookieToken: "tok" }, "/newsletter"],
     ];
     for (const [name, setup, input, to] of cases) {
       const w = world();
@@ -1128,11 +1492,36 @@ Deno.test("handleRead: trouble of any kind is a redirect to the issue's page or 
       assert.deepEqual(reply.headers, PRIVATE, name);
       assert.ok(!JSON.stringify(reply).includes("secret-detail") && !JSON.stringify(reply).includes("at file:"), `${name}: leaks`);
     }
+    // Item D: the same kinds of trouble with a preview link that was given: a page (the expired one) with the private
+    // headers, never a redirect, and still never a throw, a stack or any text of the issue.
+    const withLink: [string, Setup, { issueParam: string; cookieToken?: string; pv?: string | null }][] = [
+      ["the row read fails on a good preview", (w) => (w.deps.getRow = async () => boom()), { issueParam: "49", pv: token() }],
+      ["the row read throws at once", (w) => (w.deps.getRow = boom), { issueParam: "49", pv: token() }],
+      ["the clock fails", (_w, deps) => { deps.now = boom; }, { issueParam: "49", pv: token() }],
+      ["the clock fails and the link is junk", (_w, deps) => { deps.now = boom; }, { issueParam: "49", pv: "junk" }],
+      ["the text cannot be made into a page", (w) => w.rows.set(49, draftRow("nothing here")), { issueParam: "49", pv: token() }],
+      ["no date line in the draft", (w) => w.rows.set(49, draftRow(FULL_ISSUE.replace(/### December[^\n]*\n/, "").replace("TEASERMARK", "SECRETDRAFTTEXT"))), { issueParam: "49", pv: token() }],
+      ["a bad number and the database fails", (w) => (w.deps.getPublished = async () => boom()), { issueParam: "abc", cookieToken: "tok", pv: token() }],
+      ["a leading zero", () => {}, { issueParam: "049", cookieToken: "tok", pv: token() }],
+      ["a bad number and a clock that fails", (_w, deps) => { deps.now = boom; }, { issueParam: "", pv: " " }],
+    ];
+    for (const [name, setup, input] of withLink) {
+      const w = world();
+      const deps = handle(w);
+      setup(w, deps);
+      Object.assign(deps, { ...w.deps, now: deps.now });
+      const reply = page200(await handleRead(deps, input));
+      assert.equal(reply.body, expiredPreviewPage(SITE), name);
+      assert.deepEqual(reply.headers, PRIVATE, name);
+      assert.ok(!reply.body.includes("secret-detail") && !reply.body.includes("SECRETDRAFTTEXT") && !reply.body.includes("at file:"), `${name}: leaks`);
+    }
   } finally {
     console.error = original;
   }
   assert.ok(seen.length >= 5, "the log says what happened");
   assert.ok(seen.some((line) => line.includes("Full issue page error")) || seen.some((line) => line.includes("Could not show issue")));
+  // The clock failing is the one case only handleRead sees (resolveRead is given the time), and it is logged there.
+  assert.ok(seen.some((line) => line.includes("Full issue page error")));
 });
 
 Deno.test("handleRead: a test email's preview link opens through the whole request on the engine's clock", async () => {
@@ -1146,7 +1535,7 @@ Deno.test("handleRead: a test email's preview link opens through the whole reque
   const open = page200(await handleRead(handle(w, ctx.clock.t), request));
   assert.deepEqual(open.headers, PRIVATE);
   assert.ok(open.body.includes("DRAFT PREVIEW.") && open.body.includes("NEWTOWNMARK") && open.body.includes(SAMPLES));
-  assert.ok(open.body.includes(`<title>${TITLE_49}</title>`));
+  assert.ok(open.body.includes(`<title>Draft: ${TITLE_49}</title>`) && open.body.includes(END_NOTE));
   // Six days later it still opens; after the week it is the expired page, not the archive.
   assert.ok(page200(await handleRead(handle(w, ctx.clock.t + 6 * DAY), request)).body.includes("DRAFT PREVIEW."));
   const after = page200(await handleRead(handle(w, ctx.clock.t + PREVIEW_MS + 1), request));
@@ -1165,7 +1554,7 @@ Deno.test("rule b: status sending, with published text, shows the PRIVATE PREVIE
   const page = html(await ask(w, { preview: token() }));
   assert.ok(page.includes("PUBLISHEDTEXT.") && !page.includes("LATEREDIT."));
   assert.ok(page.includes(`PRIVATE PREVIEW. This issue is already published. This link is a private preview and stops working on Thursday, December 24, 2026. ${SAMPLES}`));
-  assert.ok(!page.includes("DRAFT PREVIEW") && !page.includes("it is not published"));
+  assert.ok(!page.includes("DRAFT PREVIEW") && !page.includes("it is not published") && !page.includes("Private and not published"));
   // Any status other than draft counts, as long as there is published text.
   for (const status of ["sent", "sending", "approved"]) {
     w.rows.set(49, draftRow(WRITER_ISSUE, { status, published_markdown: WRITER_ISSUE.replace("Trust me on this one.", "SAID."), published_at: "2026-12-04T13:00:00Z" }));
