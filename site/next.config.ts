@@ -30,10 +30,13 @@ const securityHeaders = [
 ];
 
 // The full issue page (app/newsletter/[issue]/read/route.ts) shows the issue's pictures from any https
-// address, which the site-wide policy above does not allow, and it needs no scripts at all. This is the
-// same text as READ_PAGE_CSP in lib/newsletter-read.ts (a test keeps the two equal).
+// address, which the site-wide policy above does not allow, and it runs exactly one script: the tiny
+// reading-progress bar one, named here by its hash and nothing else loosened. This is the same text as
+// READ_PAGE_CSP in lib/newsletter-read.ts (a test keeps the two equal, and checks this hash against the
+// script that is really in the page). If you change that script, the test prints the new hash: paste it here.
 const readPageCsp = [
   "default-src 'none'",
+  "script-src 'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='",
   "style-src 'unsafe-inline'",
   "img-src https: data:",
   "base-uri 'none'",
