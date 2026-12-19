@@ -3,6 +3,7 @@
 // what checks the glue the library cannot see: the clock, the database wiring, the cookie, the address, and that the
 // private headers really end up on the response, redirects included. (The built Next server is checked separately.)
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +25,7 @@ const PRIVATE: Record<string, string> = {
   "x-robots-tag": "noindex, nofollow",
   "referrer-policy": "no-referrer",
   "content-security-policy":
-    "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
 type Route = {
@@ -360,5 +361,54 @@ Deno.test("route: the link in the address is never used as the cookie, and the c
     // An empty link is no link.
     const c = await ask(loaded, "/newsletter/49/read?pv=");
     assert.equal(c.status, 307);
+  });
+});
+
+/** The page's script elements, whole. */
+const scriptTags = (page: string) => [...page.matchAll(/<script\b[^>]*>[^]*?<\/script>/gi)].map((m) => m[0]);
+/** What a policy calls a script, worked out here from its text: 'sha256-' and the base 64 of its SHA-256. */
+const sourceOf = (text: string) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
+
+Deno.test("route: the headers it really sends name the one script on the page by its hash, for a subscriber and for both kinds of preview; the expired page has no bar", async () => {
+  await withEnv(GOOD_ENV, async () => {
+    const loaded = await loadRoute();
+    loaded.fake.published.push({ issue_number: 49, issue_date: "2026-12-04", published_markdown: FULL_ISSUE });
+    loaded.fake.subscribers.push({ id: "s", unsubscribe_token: "tok", status: "active", referral_count: 1 });
+    loaded.fake.rows.set(49, draft(FULL_ISSUE));
+    const good = signPreview(KEY, 49, Date.now() + PREVIEW_MS)!;
+    const answers = {
+      subscriber: await ask(loaded, "/newsletter/49/read", { cookie: "sp_token=tok" }),
+      draftPreview: await ask(loaded, `/newsletter/49/read?pv=${good}`),
+    };
+    // The same issue once it is published: the other kind of preview.
+    loaded.fake.rows.set(49, { ...draft(FULL_ISSUE), status: "sent", published_markdown: FULL_ISSUE, published_at: "2026-12-04T13:00:00Z" });
+    const livePreview = await ask(loaded, `/newsletter/49/read?pv=${good}`);
+    for (const [name, res] of Object.entries({ ...answers, livePreview })) {
+      assert.equal(res.status, 200, name);
+      assert.deepEqual(headersOf(res), PRIVATE, name);
+      const csp = res.headers.get("content-security-policy")!;
+      const body = await res.text();
+      // The one script on the page is the progress bar's; the header lets exactly that text run, by its hash, and nothing else.
+      const tags = scriptTags(body);
+      assert.equal(tags.length, 1, name);
+      assert.match(tags[0], /^<script>[^\r\n]+<\/script>$/, name);
+      const text = tags[0].slice("<script>".length, -"</script>".length);
+      assert.equal(csp.match(/script-src ([^;]*)/)![1], sourceOf(text), name);
+      assert.equal(csp.match(/script-src ([^;]*)/)![1], "'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='", `${name}: the script changed, its hash is now ${sourceOf(text)}`);
+      assert.ok(!/script-src[^;]*('unsafe-|'nonce-|'strict-dynamic'|https:|\*)/.test(csp), name);
+      // The bar is on the page, hidden from screen readers.
+      assert.ok(body.includes('<div id="tp-read-progress" aria-hidden="true"><div id="tp-read-fill"></div></div>'), name);
+    }
+    // The expired page carries the same headers (same policy, nothing to run) and has no bar and no script.
+    const expiredRes = await ask(loaded, "/newsletter/49/read?pv=junk");
+    assert.equal(expiredRes.status, 200);
+    assert.deepEqual(headersOf(expiredRes), PRIVATE);
+    const expiredBody = await expiredRes.text();
+    assert.equal(expiredBody, expiredPreviewPage(SITE));
+    assert.ok(scriptTags(expiredBody).length === 0 && !expiredBody.includes("tp-read"));
+    // A redirect has the same headers and no page at all.
+    const redirect = await ask(loaded, "/newsletter/49/read");
+    assert.equal(redirect.status, 307);
+    assert.deepEqual(headersOf(redirect), PRIVATE);
   });
 });

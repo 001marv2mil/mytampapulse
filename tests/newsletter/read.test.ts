@@ -12,6 +12,9 @@ import {
   PREVIEW_MS,
   PRIVATE_HEADERS,
   READ_PAGE_CSP,
+  READ_PROGRESS_HTML,
+  READ_PROGRESS_SCRIPT,
+  READ_PROGRESS_SCRIPT_SOURCE,
   type ReadDeps,
   type ReadResult,
   type ReadRow,
@@ -642,10 +645,14 @@ Deno.test("rule e: a token with odd characters cannot break out of the unsubscri
   assert.ok(!page.includes(`a"b<c>`));
 });
 
-// The two rules the web page adds to the email's head, word for word as asked.
+// The two rules the web page adds to the email's head, word for word as asked, then the three of the reading-progress bar
+// (its box, its fill, and the printout rule), which sit after them in the same block.
 const WEB_CSS = [
   '@media (min-width:640px){ table[bgcolor="#E9E3DA"] > tbody > tr > td > table { box-shadow:0 12px 40px rgba(20,24,43,.18); margin:24px auto 48px !important; } }',
   'table[bgcolor="#E9E3DA"] > tbody > tr > td > table > tbody > tr:last-child > td > div > p:last-child > a { display:inline-block; padding:12px 8px; }',
+  "#tp-read-progress { position:fixed; top:0; left:0; width:100%; height:4px; z-index:2147483647; pointer-events:none; visibility:hidden; background:rgba(20,24,43,.16); }",
+  "#tp-read-fill { width:100%; height:100%; background:#B93417; transform:scaleX(0); transform-origin:0 50%; will-change:transform; }",
+  "@media print { #tp-read-progress { display:none !important; } }",
 ];
 const WEB_STYLE_BLOCK = `  <style>\n${WEB_CSS.join("\n")}\n</style>\n</head>`;
 const TITLE_49 = "Tampa Pulse Issue #49, December 04th to December 10th, 2026";
@@ -658,14 +665,16 @@ Deno.test("the subscriber's page and the preview page are the email layout plus 
   w.subscribers.set("sub-token", { id: "sub-id", referral_count: 3 });
   const plain = renderFullIssueHTML(built.parsed, SITE, `${SITE}/unsubscribe?token=sub-token`, 49, "sub-token", "sub-id", 3);
 
-  // The changes, taken off again: the robots line, the title, the web-only styles (and, for a preview, its bar, its end
-  // note and the "Draft: " at the start of the title).
+  // The changes, taken off again: the robots line, the title, the web-only styles, the reading-progress bar with its script
+  // (and, for a preview, its bar, its end note and the "Draft: " at the start of the title).
   const undress = (page: string, titleStart = "") => {
     assert.equal(count(page, WEB_STYLE_BLOCK), 1, "the web styles are in the head once, as the last thing before </head>");
+    assert.equal(count(page, READ_PROGRESS_HTML), 1, "the progress bar and its script are in the page once");
     return page
       .replace('\n  <meta name="robots" content="noindex, nofollow">', "")
       .replace(`<title>${titleStart}${TITLE_49}</title>`, "<title>Issue #49</title>")
-      .replace(WEB_STYLE_BLOCK, "</head>");
+      .replace(WEB_STYLE_BLOCK, "</head>")
+      .replace(READ_PROGRESS_HTML, "");
   };
   const theirs = html(await ask(w, { cookieToken: "sub-token" }));
   assert.equal(undress(theirs), plain);
@@ -699,9 +708,11 @@ Deno.test("what the issue says cannot add markup, and dollar signs survive", asy
   w.rows.set(49, draftRow(hostile));
   const page = html(await ask(w, { preview: token() }));
   assert.ok(page.includes("Cost: $&amp; $&#39; $1 $$ &lt;script&gt;alert(1)&lt;/script&gt; &lt;img src=x onerror=y&gt; &quot;q&quot; &amp; Co"));
-  assert.ok(!/<script/i.test(page));
+  // The one script on the page is the progress bar's, put in by the page wrapper; nothing the issue says adds another.
+  assert.equal(count(page, "<script"), 1);
+  assert.equal(count(page, READ_PROGRESS_HTML), 1);
   assert.ok(!/<img src=x/.test(page));
-  // Two <style> blocks: the email's own, and the web page's two rules. No other head element is added.
+  // Two <style> blocks: the email's own, and the web page's rules (the two as asked, and the progress bar's). No other head element is added.
   assert.equal(count(page, "<style>"), 2);
   assert.equal(count(page, "<title>"), 1);
   assert.equal(count(page, 'name="robots"'), 1);
@@ -1353,7 +1364,7 @@ const PRIVATE = {
   "X-Robots-Tag": "noindex, nofollow",
   "Referrer-Policy": "no-referrer",
   "Content-Security-Policy":
-    "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const page200 = (reply: Awaited<ReturnType<typeof handleRead>>) => {
   assert.equal(reply.status, 200, JSON.stringify(reply).slice(0, 200));
@@ -1622,13 +1633,17 @@ Deno.test("the route only connects the library to Next and the database: the rul
 Deno.test("the page's own policy lets in only what it needs, and next.config sends the same text for this address only", async () => {
   assert.deepEqual(READ_PAGE_CSP.split("; "), [
     "default-src 'none'",
+    "script-src 'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='",
     "style-src 'unsafe-inline'",
     "img-src https: data:",
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
   ]);
-  assert.ok(!/script-src/.test(READ_PAGE_CSP));
+  // Scripts: one source, the hash of the progress bar's script, and nothing looser (no unsafe-inline, no nonce, no eval).
+  assert.equal(count(READ_PAGE_CSP, "script-src"), 1);
+  assert.ok(!/script-src[^;]*('unsafe-|'nonce-|'strict-dynamic'|https:|\*)/.test(READ_PAGE_CSP));
+  assert.equal(READ_PAGE_CSP.match(/script-src ([^;]*)/)![1], READ_PROGRESS_SCRIPT_SOURCE);
   const config = (await import(new URL("../../site/next.config.ts", import.meta.url).href)).default;
   const rules: { source: string; headers: { key: string; value: string }[] }[] = await config.headers();
   assert.equal(rules.length, 2);
@@ -1682,4 +1697,408 @@ Deno.test("HQ gives the engine the preview key, and the new library needs nothin
   for (const path of ["site/lib/newsletter-read.ts", "site/app/newsletter/[issue]/read/route.ts"]) {
     assert.ok(!/[\u2013\u2014]/.test(read(path)), path);
   }
+});
+
+// ── The reading-progress bar ─────────────────────────────────────────
+//
+// A thin bar across the top of the window that fills as the reader scrolls. Only the issue's own web page has it (the
+// subscriber's page and both kinds of private preview); the email, the older /newsletter/<n> page and the "expired" page never do.
+// The browser side of this (a real window, real scrolling, the real headers) is measured in headless Edge, not here; here are the
+// markup, the policy, the hash, the script's logic on a stand-in window, and the things that must stay out.
+
+/** The page's script elements, whole (tag and text). */
+const scriptTags = (page: string) => [...page.matchAll(/<script\b[^>]*>[^]*?<\/script>/gi)].map((m) => m[0]);
+/** What a policy calls a script: 'sha256-' and the base 64 of the SHA-256 of its exact text. Written here, not read from the library. */
+const sourceOf = (text: string) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
+const scriptSourceOf = (csp: string) => csp.match(/script-src ([^;]*)/)![1];
+/** The pinned hash of the script as written. If the script changes on purpose, a test below prints the new one to paste here, in the two policy literals above and in site/next.config.ts. */
+const PINNED_SCRIPT_SOURCE = "'sha256-ogaClTISOro9oqFlIs7vJ4rYB2VRINhywwc6/Spcyy4='";
+/** Every opening tag of a page with the one progress script and the style blocks taken out: where an event handler such as onerror could hide. */
+const tagsOf = (page: string) => page.replace(READ_PROGRESS_HTML, "").replace(/<style>[^]*?<\/style>/gi, "").match(/<[a-zA-Z][^>]*>/g) ?? [];
+const HANDLER = /\son[a-z]+\s*=|javascript:/i;
+
+/** The page of each kind, as handleRead sends it. */
+async function allKindsOfPage() {
+  const w = world();
+  w.rows.set(49, draftRow(FULL_ISSUE));
+  publish(w, FULL_ISSUE);
+  w.subscribers.set("tok", { id: "s1", referral_count: 1 });
+  const subscriber = page200(await handleRead(handle(w), { issueParam: "49", cookieToken: "tok" }));
+  const draft = page200(await handleRead(handle(w), { issueParam: "49", pv: token() }));
+  w.rows.set(49, draftRow(FULL_ISSUE, { status: "sent", published_markdown: FULL_ISSUE, published_at: "2026-12-04T13:00:00Z" }));
+  const live = page200(await handleRead(handle(w), { issueParam: "49", pv: token() }));
+  return { subscriber, draft, live };
+}
+
+Deno.test("progress bar: the subscriber's page and both kinds of private preview have it once, decorative, and above the preview's notice", async () => {
+  const kinds = await allKindsOfPage();
+  for (const [name, reply] of Object.entries(kinds)) {
+    const page = reply.body;
+    assert.equal(count(page, READ_PROGRESS_HTML), 1, name);
+    assert.equal(count(page, 'id="tp-read-progress"'), 1, name);
+    assert.equal(count(page, 'id="tp-read-fill"'), 1, name);
+    // Hidden from screen readers: it only decorates.
+    assert.ok(page.includes('<div id="tp-read-progress" aria-hidden="true"><div id="tp-read-fill"></div></div>'), name);
+    // Right at the top of the body: first on a subscriber's page, straight after the notice on a preview's. It never sits inside the notice.
+    assert.match(page, /<body>(?:\n<div role="note" style="[^"]*">[^<]*<\/div>)?\n<div id="tp-read-progress" aria-hidden="true"><div id="tp-read-fill"><\/div><\/div>\n<script>/, name);
+    // Its rules are in the head, with the other web-only styles, after the email's own.
+    assert.equal(count(page, WEB_STYLE_BLOCK), 1, name);
+    assert.ok(page.indexOf("#tp-read-progress {") < page.indexOf("<body>"), name);
+  }
+  // A preview's notice is still the one bar of words, in flow, with all of its text; the progress bar takes no room from it.
+  for (const name of ["draft", "live"] as const) {
+    const page = kinds[name].body;
+    assert.equal(count(page, 'role="note"'), 1, name);
+    assert.ok(page.includes(`${SAMPLES}</div>`), name);
+    const note = page.match(/<div role="note" style="([^"]*)"/)![1];
+    assert.ok(!/position:/.test(note), note);
+    assert.match(note, /padding: 10px 12px;/, "the notice keeps its 10px of space above its words, which is more than the 4px bar covers");
+  }
+  assert.ok(!kinds.subscriber.body.includes('role="note"'));
+});
+
+Deno.test("progress bar: 4px, fixed to the top, above everything, never takes a tap, brand dark orange on a pale track, hidden when printed, no motion", () => {
+  assert.deepEqual(WEB_CSS.slice(2), [
+    "#tp-read-progress { position:fixed; top:0; left:0; width:100%; height:4px; z-index:2147483647; pointer-events:none; visibility:hidden; background:rgba(20,24,43,.16); }",
+    "#tp-read-fill { width:100%; height:100%; background:#B93417; transform:scaleX(0); transform-origin:0 50%; will-change:transform; }",
+    "@media print { #tp-read-progress { display:none !important; } }",
+  ]);
+  const page = wrapReadPage("<html><head></head><body><p>x</p></body></html>", { title: "T", progress: true });
+  const css = page.match(/<style>[^]*?<\/style>/)![0];
+  for (const rule of WEB_CSS.slice(2)) assert.ok(css.includes(rule), rule);
+  // The fill is RUST from the email's own colours, the darkest of its oranges and the one that is easy to see on the page's #E9E3DA
+  // (about 4.6 to 1; the bright orange #FF5A36 has about 2.4 to 1).
+  assert.match(read("site/lib/newsletter-email.ts"), /^const RUST = "#B93417";/m);
+  assert.match(read("site/lib/newsletter-email.ts"), /^const ORANGE = "#FF5A36";/m);
+  // It is filled by scaling, from the left, and nothing is animated: no transition, no animation, no keyframes, so nothing for "reduce motion" to turn off.
+  const mine = WEB_CSS.slice(2).join("\n");
+  assert.ok(!/transition|animation|keyframes|scroll-timeline|animation-timeline/i.test(mine));
+  assert.ok(!/[\u2013\u2014]/.test(mine));
+  // Hidden until the script says the page can scroll, so a browser that never runs the script never shows a bar that stays empty.
+  assert.match(mine, /#tp-read-progress \{[^}]*visibility:hidden;/);
+  // No bar and no script unless asked for: the wrapper's older callers get exactly what they got.
+  const plain = wrapReadPage("<html><head></head><body><p>x</p></body></html>", { title: "T" });
+  assert.ok(plain.includes("<body><p>x</p>") && !plain.includes("<script") && !plain.includes('id="tp-read-'));
+  assert.ok(page.includes(`<body>${READ_PROGRESS_HTML}<p>x</p>`));
+});
+
+Deno.test("progress bar: not on the expired page, not in any email, not on the older issue page", async () => {
+  // The expired page: a small card, no bar, no script, no print rule. Every refused link gets it, through the whole request too.
+  const gone = expiredPreviewPage(SITE);
+  assert.ok(!/tp-read|<script|@media print|aria-hidden/.test(gone));
+  const w = world();
+  w.rows.set(49, draftRow(FULL_ISSUE));
+  const refused = page200(await handleRead(handle(w), { issueParam: "49", pv: token(49, NOW - 1) }));
+  assert.equal(refused.body, gone);
+  assert.ok(!refused.body.includes("tp-read") && scriptTags(refused.body).length === 0);
+
+  // The email: byte for byte what the unchanged code made. These hashes were taken from the library BEFORE the bar was added
+  // (the clip that is sent, the same with a test copy's note, and the whole-issue layout the page is built from). They only change
+  // when someone changes the email on purpose: then take the new hashes from the output of this test.
+  const PINNED: Record<string, string> = {
+    "writer.clip": "28c9f0b80279a9c17d146bbe54553e83052a05abaf7eafa3d6ae6f21b6bb4737",
+    "writer.clip.testCopy": "04a9446d3cb4a8f8038cd3660b52feed54d6bebfcd63dd0bf3f3a69d81e93ea3",
+    "writer.fullLayout": "10c03edf2cf9996a7ffdd65e9dccbe1fef6bb7bab83fd8924a622e68039a4b60",
+    "full.clip": "4358e27f651ac6242ee9740912e7fdfae149a4f53248834876aababda98402cb",
+    "full.clip.testCopy": "f2e7fbd2ecac45c9a18f2ea98d26efa68a371951349ba57e1b418386f48670ae",
+    "full.fullLayout": "31734b80dd1c332527725238b2d4a5abe794ebfdd6251087cb511cdb3efb8e6d",
+  };
+  const made: Record<string, string> = {};
+  for (const [name, markdown] of [["writer", WRITER_ISSUE], ["full", FULL_ISSUE]] as const) {
+    const parsed = parseIssue(49, markdown);
+    const args = [parsed, SITE, `${SITE}/unsubscribe?token=t`, 49, "t", "s", 0] as const;
+    const mails = {
+      clip: renderNewsletterHTML(...args),
+      "clip.testCopy": renderNewsletterHTML(...args, { testCopy: true }),
+      fullLayout: renderFullIssueHTML(...args),
+    };
+    for (const [kind, mail] of Object.entries(mails)) {
+      made[`${name}.${kind}`] = sha(mail);
+      assert.ok(!/tp-read|<script|@media print|aria-hidden/.test(mail), `${name}.${kind} has a progress bar or a script`);
+    }
+  }
+  assert.deepEqual(made, PINNED);
+
+  // The email is made by code that does not know about the bar, and neither does the older issue page or the engine that sends.
+  for (const path of ["site/lib/newsletter-email.ts", "site/lib/newsletter-engine.ts", "site/lib/newsletter-parser.ts", "site/app/newsletter/[issue]/page.tsx"]) {
+    assert.ok(!/tp-read|READ_PROGRESS|<script/.test(read(path)), path);
+  }
+  assert.ok(!/newsletter-read/.test(read("site/lib/newsletter-email.ts")));
+});
+
+Deno.test("progress bar: the policy names the page's one script by its hash, and the hash is of the script really in the page, in all three places", async () => {
+  // The script as written: one line, plain ASCII (so the hash is the same on every machine and every line-ending setting), and
+  // nothing that could end the script element early.
+  assert.ok(!/[\r\n]/.test(READ_PROGRESS_SCRIPT), "the script must be one line");
+  assert.ok(/^[\x20-\x7e]+$/.test(READ_PROGRESS_SCRIPT), "the script must be plain ASCII");
+  assert.ok(!/<\/script|<!--/i.test(READ_PROGRESS_SCRIPT));
+  assert.equal(READ_PROGRESS_SCRIPT, READ_PROGRESS_SCRIPT.trim());
+  // Made from the very text that is put in the page, and the same as the pinned one. If this fails the script changed: paste the
+  // new hash into the two policy literals in this file and tests/newsletter/read-route.test.ts, PINNED_SCRIPT_SOURCE here, and site/next.config.ts.
+  assert.equal(READ_PROGRESS_SCRIPT_SOURCE, sourceOf(READ_PROGRESS_SCRIPT));
+  assert.equal(READ_PROGRESS_SCRIPT_SOURCE, PINNED_SCRIPT_SOURCE, `the script changed: its hash is now ${sourceOf(READ_PROGRESS_SCRIPT)}`);
+  assert.equal(READ_PROGRESS_HTML.includes(`<script>${READ_PROGRESS_SCRIPT}</script>`), true);
+
+  // (a) the policy header the whole request sends, (b) next.config's copy, (c) the hash of the script inside each page that is served.
+  const config = (await import(new URL("../../site/next.config.ts", import.meta.url).href)).default;
+  const rules: { source: string; headers: { key: string; value: string }[] }[] = await config.headers();
+  const configCsp = rules.find((rule) => rule.source === "/newsletter/:issue/read")!.headers.find((h) => h.key === "Content-Security-Policy")!.value;
+  const kinds = await allKindsOfPage();
+  for (const [name, reply] of Object.entries(kinds)) {
+    const sent = reply.headers["Content-Security-Policy"];
+    const tags = scriptTags(reply.body);
+    assert.equal(tags.length, 1, `${name}: exactly one script element`);
+    assert.ok(tags[0].startsWith("<script>") && tags[0].endsWith("</script>"), `${name}: a plain script tag, no attributes`);
+    const inPage = tags[0].slice("<script>".length, -"</script>".length);
+    assert.equal(inPage, READ_PROGRESS_SCRIPT, name);
+    assert.equal(scriptSourceOf(sent), sourceOf(inPage), `${name}: the header's hash is not the hash of the script in the page (it is ${sourceOf(inPage)})`);
+    assert.equal(scriptSourceOf(configCsp), sourceOf(inPage), `${name}: next.config.ts's hash is not the hash of the script in the page (it is ${sourceOf(inPage)})`);
+    assert.equal(sent, READ_PAGE_CSP, name);
+    assert.equal(sent, PRIVATE["Content-Security-Policy"], name);
+  }
+  assert.equal(configCsp, READ_PAGE_CSP);
+  assert.equal(configCsp, PRIVATE["Content-Security-Policy"]);
+  // Nothing else was loosened: the old policy with only the script's source added after default-src.
+  assert.equal(
+    configCsp.replace(` script-src ${PINNED_SCRIPT_SOURCE};`, ""),
+    "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  );
+  // The site-wide policy and every other rule of next.config.ts are untouched by this feature.
+  assert.equal(rules.length, 2);
+  assert.ok(!rules[0].headers.some((h) => h.value.includes("sha256-")));
+});
+
+Deno.test("progress bar: nothing the issue says can add a script or an event handler; the one script and the bar come from the page wrapper", async () => {
+  const forged = `<div id="tp-read-progress" aria-hidden="true"><div id="tp-read-fill"></div></div><script>${READ_PROGRESS_SCRIPT}</script>`;
+  const hostile = FULL_ISSUE
+    .replace("Trust me on this one.", () => `Trust me. ${forged} </body><script>alert(1)</script> </style><script>alert(2)</script> <img src=x onerror=alert(3)> <a href="javascript:alert(4)" onclick="alert(5)">x</a>`)
+    .replace("### ⭐ Community Pick", () => `### ⭐ Community Pick: Fred <script>alert(6)</script> <b onmouseover="alert(7)">`)
+    .replace("IMAGEONE sunset](https://images.unsplash.com/photo-one)", () => `IMAGEONE "onerror="alert(8)" <script>alert(9)</script>](https://images.unsplash.com/photo-one" onerror="alert(10))`);
+  const w = world();
+  w.rows.set(49, draftRow(hostile));
+  publish(w, hostile);
+  w.subscribers.set("tok", { id: "s1", referral_count: 0 });
+  const pages = {
+    subscriber: html(await ask(w, { cookieToken: "tok" })),
+    preview: html(await ask(w, { preview: token() })),
+  };
+  for (const [name, page] of Object.entries(pages)) {
+    // Exactly one script element, and it is ours; exactly one bar.
+    assert.equal(scriptTags(page).length, 1, name);
+    assert.equal(count(page, "<script"), 1, name);
+    assert.equal(count(page, "</script>"), 1, name);
+    assert.equal(count(page, READ_PROGRESS_HTML), 1, name);
+    assert.equal(count(page, 'id="tp-read-progress"'), 1, name);
+    assert.equal(count(page, 'id="tp-read-fill"'), 1, name);
+    // The attempt is only text on the page: the forged bar and script are escaped, so they are shown and never run.
+    assert.ok(page.includes("&lt;div id=&quot;tp-read-progress&quot;"), name);
+    assert.ok(page.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), name);
+    // No event handler and no javascript: address in any tag, anywhere (the one script and the style blocks are taken out).
+    const bad = tagsOf(page).filter((tag) => HANDLER.test(tag));
+    assert.deepEqual(bad, [], name);
+    assert.equal(count(page, "<body>"), 1, name);
+    assert.equal(count(page, "</body>"), 1, name);
+    // Take the wrapper's bar and script away and no script and no bar id is left: they were not in the issue's markup.
+    const without = page.split(READ_PROGRESS_HTML).join("");
+    assert.ok(!/<script/i.test(without) && !without.includes('id="tp-read-progress"') && !without.includes('id="tp-read-fill"'), name);
+  }
+  // And before the wrapper, the email layout itself has neither, whatever the text says.
+  const layout = renderFullIssueHTML(parseIssue(49, hostile), SITE, `${SITE}/unsubscribe?token=t`, 49, "t", "s", 0);
+  assert.ok(!/<script/i.test(layout) && !layout.includes('id="tp-read-progress"'));
+  assert.deepEqual(tagsOf(layout).filter((tag) => HANDLER.test(tag)), []);
+  // The wrapper's own pieces are escaped or fixed: a hostile title cannot break out, and dollar signs in the page survive the bar going in.
+  const shell = `<!DOCTYPE html><html><head>\n  <title>Issue #49</title></head><body><p>$& $1 $' $$ x</p></body></html>`;
+  const out = wrapReadPage(shell, { title: `</title><script>alert(1)</script>`, progress: true });
+  assert.equal(count(out, "<script"), 1);
+  assert.ok(out.includes(`<body>${READ_PROGRESS_HTML}<p>$& $1 $' $$ x</p></body>`));
+});
+
+Deno.test("progress bar: the script is plain old JavaScript that asks for nothing, and cannot throw", () => {
+  const script = READ_PROGRESS_SCRIPT;
+  // Nothing newer than an old iPhone knows: no arrow functions, let, const, classes, template strings, optional chaining, spread.
+  assert.ok(!/=>|\blet\b|\bconst\b|\bclass\b|`|\?\.|\?\?|\.\.\.|\basync\b|\bawait\b|\bimport\b/.test(script));
+  assert.ok(script.startsWith("(function(){try{") && script.endsWith("}catch(x){}})();"));
+  // No requests, no storage, no cookies, no analytics, no code from text, no page writing.
+  assert.ok(!/fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|[Cc]ookie|\beval\b|\bFunction\(|\bImage\b|\.src\b|innerHTML|outerHTML|insertAdjacent|document\.write|location|history|navigator|gtag|analytics/.test(script));
+  // It reads what it needs and writes only the fill's transform and the bar's visibility.
+  assert.deepEqual([...new Set([...script.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]))].sort(), ["transform", "visibility", "webkitTransform"]);
+  assert.deepEqual([...script.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]), ["tp-read-progress", "tp-read-fill"]);
+});
+
+/** Runs the script on a stand-in window and page, and gives back the stand-in so a test can scroll it and fire its events. */
+function runProgress(o: { y?: number; doc?: number; win?: number; raf?: boolean; observer?: boolean; noBar?: boolean; noFill?: boolean; throwing?: boolean } = {}) {
+  const fill = { style: {} as Record<string, string> };
+  const bar = { style: {} as Record<string, string> };
+  const queue: (() => void)[] = [];
+  const events: Record<string, { fn: () => void; options?: unknown }[]> = {};
+  const watched: unknown[] = [];
+  const listen = (where: string) => (type: string, fn: () => void, options?: unknown) => {
+    if (o.throwing) throw new Error("no listeners today");
+    (events[`${where}:${type}`] ??= []).push({ fn, options });
+  };
+  const docEl = { scrollHeight: o.doc ?? 3000, clientHeight: o.win ?? 800, scrollTop: 0 };
+  const body = { scrollHeight: o.doc ?? 3000 };
+  const doc = {
+    documentElement: docEl,
+    body,
+    getElementById: (id: string) => {
+      if (o.throwing) throw new Error("no elements today");
+      if (id === "tp-read-progress") return o.noBar ? null : bar;
+      if (id === "tp-read-fill") return o.noFill ? null : fill;
+      return null;
+    },
+    addEventListener: listen("document"),
+  };
+  let observer: (() => void) | null = null;
+  const win: Record<string, unknown> = {
+    pageYOffset: o.y ?? 0,
+    innerHeight: o.win ?? 800,
+    addEventListener: listen("window"),
+    setTimeout: (fn: () => void) => void queue.push(fn),
+  };
+  if (o.raf !== false) win.requestAnimationFrame = (fn: () => void) => void queue.push(fn);
+  if (o.observer) {
+    win.ResizeObserver = class {
+      constructor(fn: () => void) {
+        observer = fn;
+      }
+      observe(el: unknown) {
+        watched.push(el);
+      }
+    };
+  }
+  new Function("document", "window", READ_PROGRESS_SCRIPT)(doc, win);
+  const frame = () => queue.splice(0).forEach((fn) => fn());
+  const scale = () => {
+    const found = String(fill.style.transform ?? "").match(/^scaleX\(([0-9.e-]+)\)$/);
+    return found ? Number(found[1]) : NaN;
+  };
+  const at = (y: number) => {
+    win.pageYOffset = y;
+    events["window:scroll"]?.forEach((e) => e.fn());
+    frame();
+    return scale();
+  };
+  return { fill, bar, queue, events, watched, docEl, body, win, frame, scale, at, fire: (key: string) => events[key]?.forEach((e) => e.fn()), ping: () => observer?.() };
+}
+
+Deno.test("progress bar script: empty at the top, half way half full, exactly full at the bottom, and never outside 0 to 1", () => {
+  const page = runProgress({ doc: 3000, win: 800 });
+  // It looks at once (before anything is scrolled), and the bar is shown because the page can scroll.
+  assert.equal(page.queue.length, 1);
+  page.frame();
+  assert.equal(page.scale(), 0);
+  assert.equal(page.fill.style.webkitTransform, "scaleX(0)");
+  assert.equal(page.bar.style.visibility, "visible");
+  // 3000 high in an 800 window scrolls 2200.
+  assert.equal(page.at(0), 0);
+  assert.equal(page.at(1100), 0.5);
+  assert.equal(page.at(550), 0.25);
+  assert.equal(page.at(2200), 1);
+  assert.equal(page.at(0), 0, "and back up again");
+  // A phone that stops a pixel short of the end still shows full; ten pixels short does not.
+  assert.equal(page.at(2199), 1);
+  assert.equal(page.at(2198.5), 1);
+  assert.ok(page.at(2190) < 1 && page.at(2190) > 0.99);
+  // Rubber-banding past either end on a phone.
+  assert.equal(page.at(-60), 0);
+  assert.equal(page.at(2260), 1);
+  // Odd numbers never give a bad value.
+  assert.equal(page.at(NaN), 0);
+});
+
+Deno.test("progress bar script: a page that fits the window shows no fill and no bar, and a taller page brings it back when the page grows", () => {
+  const page = runProgress({ doc: 800, win: 800 });
+  page.frame();
+  assert.equal(page.scale(), 0);
+  assert.equal(page.bar.style.visibility, "hidden");
+  // Fractions of a pixel of overflow are not a scrollable page.
+  page.docEl.scrollHeight = 800.6;
+  page.body.scrollHeight = 800.6;
+  assert.equal(page.at(0), 0);
+  assert.equal(page.bar.style.visibility, "hidden");
+  // The pictures arrive and the page grows (a picture's load event, caught on its way down): the bar shows, and the same spot is a smaller share.
+  page.docEl.scrollHeight = 1800;
+  page.body.scrollHeight = 1800;
+  page.fire("document:load");
+  page.frame();
+  assert.equal(page.bar.style.visibility, "visible");
+  assert.equal(page.at(500), 0.5);
+  // The pictures do not come (the page gets shorter): at the old bottom it is full, and it never goes over.
+  page.docEl.scrollHeight = 1300;
+  page.body.scrollHeight = 1300;
+  page.fire("document:error");
+  page.frame();
+  assert.equal(page.scale(), 1);
+});
+
+Deno.test("progress bar script: it listens for scrolling, turning, loading and the page changing height, and does the work once a frame", () => {
+  const page = runProgress({ observer: true });
+  page.frame();
+  const names = Object.keys(page.events).sort();
+  assert.deepEqual(names, [
+    "document:DOMContentLoaded",
+    "document:error",
+    "document:load",
+    "window:load",
+    "window:orientationchange",
+    "window:pageshow",
+    "window:resize",
+    "window:scroll",
+  ]);
+  // Scrolling does not block the page (passive); pictures' load and error events do not bubble, so they are caught on the way down.
+  assert.deepEqual(page.events["window:scroll"].map((e) => e.options), [{ passive: true }]);
+  assert.deepEqual(page.events["document:load"].map((e) => e.options), [true]);
+  assert.deepEqual(page.events["document:error"].map((e) => e.options), [true]);
+  // It also watches the page's own height, where the browser can.
+  assert.equal(page.watched.length, 2);
+  assert.ok(page.watched.includes(page.docEl) && page.watched.includes(page.body));
+  // A hundred scroll events in one frame make one piece of work.
+  for (let i = 0; i < 100; i++) page.events["window:scroll"][0].fn();
+  assert.equal(page.queue.length, 1);
+  page.frame();
+  assert.equal(page.queue.length, 0);
+  // The page changing height (the observer), turning the phone and coming back from another page all start the work again.
+  page.docEl.scrollHeight = 4000;
+  page.body.scrollHeight = 4000;
+  page.ping();
+  assert.equal(page.queue.length, 1);
+  page.frame();
+  assert.equal(page.at(1600), 0.5);
+  for (const key of ["window:resize", "window:orientationchange", "window:load", "window:pageshow", "document:DOMContentLoaded"]) {
+    page.fire(key);
+    assert.equal(page.queue.length, 1, key);
+    page.frame();
+  }
+});
+
+Deno.test("progress bar script: a browser without requestAnimationFrame or ResizeObserver still works, and trouble of any kind is swallowed", () => {
+  // No animation frames: a short timer instead.
+  const old = runProgress({ raf: false, observer: false, doc: 2000, win: 1000 });
+  assert.equal(old.queue.length, 1);
+  assert.equal(old.at(500), 0.5);
+  assert.equal(old.watched.length, 0);
+  // Nothing to find, nothing to do: no listeners and no error.
+  for (const missing of [{ noBar: true }, { noFill: true }, { noBar: true, noFill: true }]) {
+    const none = runProgress(missing);
+    assert.deepEqual(none.events, {});
+    assert.equal(none.queue.length, 0);
+  }
+  // A page or window that throws at every turn cannot make the script throw.
+  assert.doesNotThrow(() => runProgress({ throwing: true }));
+  const odd = runProgress();
+  odd.frame();
+  odd.docEl.scrollHeight = undefined as unknown as number;
+  odd.body.scrollHeight = undefined as unknown as number;
+  odd.win.innerHeight = undefined;
+  assert.doesNotThrow(() => odd.at(10));
+  // The frame callback that throws (a style that cannot be set) is caught too.
+  const frozen = runProgress();
+  Object.defineProperty(frozen.fill, "style", { get() { throw new Error("no style"); } });
+  assert.doesNotThrow(() => frozen.frame());
+  assert.doesNotThrow(() => {
+    frozen.win.pageYOffset = 100;
+    frozen.events["window:scroll"][0].fn();
+    frozen.frame();
+  });
 });
